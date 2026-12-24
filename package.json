@@ -1,6 +1,6 @@
 {
   "name": "@oxgeneral/orch",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "description": "AI agent runtime — orchestrate Claude, Cursor, Codex & OpenCode as one team. Multi-agent task automation with state machine, auto-retry, inter-agent messaging, goals and teams. Zero-config CLI + programmatic API.",
   "type": "module",
   "engines": {
@@ -26,6 +26,7 @@
   },
   "scripts": {
     "dev": "tsx src/bin/cli.ts",
+    "tui": "tsx src/bin/cli.ts tui --local",
     "build": "tsup",
     "build:watch": "tsup --watch",
     "test": "vitest run",

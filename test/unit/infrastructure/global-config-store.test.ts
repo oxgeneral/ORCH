@@ -33,7 +33,7 @@ describe('GlobalConfigStore palette migration', () => {
     expect(config.tui.palette).toBe('ocean');
   });
 
-  it('falls back to amber for missing or unknown legacy values', async () => {
+  it('falls back to studio for missing or unknown legacy values', async () => {
     fsUtils.readYaml.mockResolvedValue({
       tui: {
         palette: 'solarized',
@@ -43,7 +43,7 @@ describe('GlobalConfigStore palette migration', () => {
 
     const config = await new GlobalConfigStore().read();
 
-    expect(config.tui.palette).toBe('amber');
+    expect(config.tui.palette).toBe('studio');
   });
 
   it('uses an isolated config path when explicitly overridden', async () => {

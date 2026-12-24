@@ -178,6 +178,15 @@ export function OnboardingToast({ width }: { width: number }) {
 
 export function OnboardingBox({ count, config, width }: OnboardingBoxProps) {
   if (count >= 3) return null;
+  if (width && width < 54) {
+    return <Box flexDirection="column">
+      <Text bold color={tuiColors.amber}>{config.title}</Text>
+      <Text color={tuiColors.silver}>{count ? config.nudge : config.description.join(' ')}</Text>
+      {config.hints.map(h => <Text key={h.key} color={tuiColors.white}>
+        <Text bold color={tuiColors.amber}>{h.key}</Text> {h.label}
+      </Text>)}
+    </Box>;
+  }
 
   // Box total width: TL + H*n + TR = boxW. Content between │  ...  │ = boxW - 6
   const boxW = Math.min((width ?? 44) - 4, 50); // -4 for paddingX on outer Box

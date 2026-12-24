@@ -1,38 +1,27 @@
-/**
- * TUI App — "Command & Control" dashboard.
- *
- * Borderless design with horizontal rules, animated spinners,
- * stats ribbon, detail panel, tab-based views, and task actions.
- *
- * Hotkeys: T/A/L switch views, ↑↓/jk navigate, Enter details, R run, Esc back, Q quit (Esc never quits)
- */
-
+/** ORCH Studio — keyboard-driven workspace for tasks, goals, agents and actions. */
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Box, Text, useApp, useInput, useStdout } from 'ink';
 import type { Task, TaskStatus } from '../domain/task.js';
-import type { Agent, AgentStatus } from '../domain/agent.js';
+import type { Agent } from '../domain/agent.js';
 import { GOAL_STATUSES, type Goal, type GoalStatus } from '../domain/goal.js';
 import type { OrchestratorState } from '../domain/state.js';
 import type { OrchestratorEvent } from '../domain/events.js';
-import { formatDurationSince, formatTokens } from '../cli/output.js';
+import { formatDurationSince } from '../cli/output.js';
 import {
   applyTuiPalette,
   getAgentColors,
   remapTuiColor,
   tuiColors,
-  HEAVY_RULE,
   LOOP,
-  getTaskStatusColor,
-  getGoalStatusColor,
-  heavyRule,
   lightRule,
   capLine,
-  capText,
 } from './colors.js';
 import { TaskRow, STATUS_ORDER, GoalSectionRow, UngroupedSectionRow } from './components/TaskList.js';
-import { AgentRow, AGENT_STATUS_ORDER, TeamSectionRow, UnassignedSectionRow } from './components/AgentList.js';
+import { AgentRow, AGENT_STATUS_ORDER } from './components/AgentList.js';
 import { GoalRow, GOAL_STATUS_ORDER } from './components/GoalList.js';
-import { DetailPanel, SectionDivider } from './components/DetailPanel.js';
+import { StudioList, SectionBar, sectionCount, taskOverview } from './components/StudioList.js';
+import { MSG_ICONS, PanelHeading, ActivityFeed, LogList, EventPanel, type MsgType, type StatusMessage } from './components/Activity.js';
+import { DetailPanel, AgentDetailPanel, GoalDetailPanel } from './components/DetailPanel.js';
 import { Header } from './components/Header.js';
 import type { HeaderStats, HeaderTokens } from './components/Header.js';
 import { TABS } from './components/TabBar.js';
@@ -52,7 +41,6 @@ import { FormWizard } from './components/FormWizard.js';
 import { LogsFilterPicker } from './components/LogsFilterPicker.js';
 import { LogsTypeFilterPicker } from './components/LogsTypeFilterPicker.js';
 import type { WizardStep } from './components/FormWizard.js';
-import { Spinner } from './components/Spinner.js';
 import { OnboardingBox, WelcomeScreen, OnboardingNudge, OnboardingToast, type OnboardingStep } from './components/OnboardingBox.js';
 import { ONBOARDING_GOALS, ONBOARDING_TASKS, ONBOARDING_AGENTS } from './onboarding-config.js';
 import { ToastBanner, type Toast, type ToastType } from './components/ToastBanner.js';
@@ -79,18 +67,13 @@ import {
 import { DEFAULT_CONFIG } from '../domain/config.js';
 import type { Team, CreateTeamInput } from '../domain/team.js';
 import {
-  ERROR_HINTS,
   extractErrorMessage,
   isModelMetadataWarning,
-  type AdapterErrorKind,
 } from '../domain/errors.js';
-import { TuiPaletteContext, useTuiPalette } from './paletteContext.js';
+import { TuiPaletteContext } from './paletteContext.js';
 import type { ModelCatalog } from '../infrastructure/models/model-discovery.js';
 import { useTextInput } from './hooks/useTextInput.js';
 import { TextInput as UnifiedTextInput } from './components/TextInput.js';
-
-/** Max tasks visible in collapsed mode; press S to show all */
-const TASK_LIST_LIMIT = 10;
 
 /** Max entries in runId→agentId/taskId resolution maps before LRU eviction */
 const MAX_RUN_MAP_SIZE = 500;
@@ -166,21 +149,21 @@ export interface AppProps {
   watchError?: string;
   /** Message batch flush interval in ms. 0 = immediate. Default: 80 (0 in test env). */
   messageBatchMs?: number;
-  /** Initial activity feed filter preset from global config */
+  /** Initial activity feed filter preset */
   initialActivityFilter?: ActivityFilterPreset;
-  /** Save activity filter to global config */
+  /** Save activity filter */
   onSaveActivityFilter?: (preset: ActivityFilterPreset) => Promise<void>;
   /** Initial max concurrent agents from project config */
   initialMaxConcurrent?: number;
   /** Save max concurrent agents to project config */
   onSaveMaxConcurrent?: (value: number) => Promise<void>;
-  /** Initial notification preferences from global config */
+  /** Initial notification preferences */
   initialNotifications?: NotificationPreferences;
-  /** Save notification preferences to global config */
+  /** Save notification preferences */
   onSaveNotifications?: (notif: NotificationPreferences) => Promise<void>;
-  /** Initial global TUI color palette */
+  /** Initial TUI color palette */
   initialPalette?: TuiPaletteName;
-  /** Save TUI color palette to global config */
+  /** Save TUI color palette */
   onSavePalette?: (palette: TuiPaletteName) => Promise<void>;
   /** Current CLI version (shown in header) */
   version?: string;
@@ -220,24 +203,6 @@ interface WizardConfig {
   templateKey?: string;
 }
 
-/** Message types for semantic styling */
-type MsgType = 'system' | 'lifecycle' | 'output' | 'tool' | 'result' | 'error' | 'file' | 'info';
-
-/** Status message shown in the ACTIVITY feed area */
-interface StatusMessage {
-  text: string;
-  color: string;
-  time: string;
-  /** Epoch ms for relative time display */
-  ts: number;
-  agentId?: string;
-  taskId?: string;
-  /** Full untruncated data for detail view */
-  detail?: string;
-  /** Semantic type for styling */
-  msgType?: MsgType;
-}
-
 /** How long (ms) before a pending deletion becomes permanent */
 const UNDO_TIMEOUT_MS = 5_000;
 
@@ -272,21 +237,6 @@ function classifyAgentSummary(summary: string): { msgType: MsgType; color: strin
   if (summary.startsWith('\u23F3')) return { msgType: 'info', color: tuiColors.silver };
   return { msgType: 'output', color: tuiColors.silver };
 }
-
-/** Blank indent for continuation rows in activity feed (matches agent column width) */
-const AGENT_INDENT = ' '.repeat(9);
-
-/** Icons for message types */
-const MSG_ICONS: Record<MsgType, string> = {
-  system: '\u2666',    // ◆
-  lifecycle: '\u25B6',  // ▶
-  output: '\u2502',     // │
-  tool: '\u2699',       // ⚙
-  result: '\u2190',     // ←
-  error: '\u2715',      // ✕
-  file: '\u270E',       // ✎
-  info: '\u2502',       // │
-};
 
 /** All message types — used as default "show everything" filter */
 const ALL_MSG_TYPES: MsgType[] = ['system', 'lifecycle', 'output', 'tool', 'result', 'error', 'file', 'info'];
@@ -349,7 +299,7 @@ export function App({
   onSaveMaxConcurrent,
   initialNotifications,
   onSaveNotifications,
-  initialPalette = 'amber',
+  initialPalette = 'studio',
   onSavePalette,
   version,
   latestVersion: initialLatestVersion,
@@ -395,8 +345,8 @@ export function App({
     stdout.on('resize', onResize);
     return () => { stdout.off('resize', onResize); };
   }, [stdout]);
-  const W = termSize.w;
-  const H = termSize.h;
+  const W = Math.max(1, termSize.w || 80);
+  const H = Math.max(1, termSize.h || 24);
 
   // ── Live data state (refreshed from disk on events) ──
   const [liveTasks, setLiveTasks] = useState<Task[]>(initialTasks);
@@ -455,9 +405,8 @@ export function App({
   const [showTypePicker, setShowTypePicker] = useState(false);
   const [logTypeFilter, setLogTypeFilter] = useState<Set<MsgType>>(() => new Set(ALL_MSG_TYPES));
   const [logSelectedIndex, setLogSelectedIndex] = useState(-1); // -1 = follow tail (no selection)
-  const [logScrollOffset, setLogScrollOffset] = useState(0);
 
-  // Activity feed filter (tasks/agents tabs bottom panel)
+  // Activity feed filter (tasks, agents and goals)
   const [activityFilter, setActivityFilter] = useState<Set<MsgType>>(() => {
     const preset = ACTIVITY_PRESETS.find((p) => p.label === initialActivityFilter);
     return new Set(preset?.types ?? ALL_MSG_TYPES);
@@ -468,13 +417,14 @@ export function App({
   }, [activityFilter]);
   const activityFilteredMessages = useMemo(() => {
     if (activityFilter.size >= ALL_MSG_TYPES.length) return messages;
-    return messages.filter((m) => activityFilter.has(m.msgType ?? 'info'));
+    // Direct command responses carry no event type and must remain visible.
+    return messages.filter((m) => !m.msgType || activityFilter.has(m.msgType));
   }, [messages, activityFilter]);
 
   // Max concurrent agents (project config)
   const [maxConcurrent, setMaxConcurrent] = useState(initialMaxConcurrent);
 
-  // Notification preferences (global config)
+  // Notification preferences
   const [notifications, setNotifications] = useState<NotificationPreferences>(initialNotifications ?? { toast: true, bell: false });
 
   const changePalette = useCallback((next: TuiPaletteName) => {
@@ -536,15 +486,14 @@ export function App({
 
   // Command bar: history, scroll offsets, suggestion selection
   const cmdHistory = React.useRef(new CommandHistory()).current;
-  const [taskScrollOffset, setTaskScrollOffset] = useState(0);
   const [showAllTasks, setShowAllTasks] = useState(false);
   const [groupByGoal, setGroupByGoal] = useState(false);
-  const [agentScrollOffset, setAgentScrollOffset] = useState(0);
-  const [goalScrollOffset, setGoalScrollOffset] = useState(0);
 
   // Detail panel split resize (+/-/M hotkeys)
   const [splitOffset, setSplitOffset] = useState(0);
   const [isDetailMaximized, setIsDetailMaximized] = useState(false);
+  const [activityMaximized, setActivityMaximized] = useState(false);
+  const maximized = detailOpen ? isDetailMaximized : activityMaximized;
   const [goalDetailScroll, setGoalDetailScroll] = useState(0);
   const [suggestionIndex, setSuggestionIndex] = useState(0);
 
@@ -588,7 +537,7 @@ export function App({
     }
   }, [onRefreshTasks, onRefreshAgents, onRefreshState, onListTeams, onRefreshGoals, initialWatchActive]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Build goal ID → Goal map for TaskRow badges (must precede sortedTasks which uses it for grouping)
+  // Resolve task badges and group headings.
   const goalMap = useMemo(() => {
     const map = new Map<string, Goal>();
     for (const g of liveGoals) map.set(g.id, g);
@@ -596,31 +545,24 @@ export function App({
   }, [liveGoals]);
 
   // Sorted data
-  const sortedTasks = useMemo(() => {
-    const sorted = [...liveTasks].sort((a, b) => (STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9));
-    if (!groupByGoal) return sorted;
-    // When grouped: tasks with goalId first (grouped together), ungrouped last. Within each group, keep status sort.
-    const grouped: Task[] = [];
-    const ungrouped: Task[] = [];
-    const goalOrder: string[] = [];
-    const byGoal = new Map<string, Task[]>();
-    for (const t of sorted) {
-      if (t.goalId && goalMap.has(t.goalId)) {
-        if (!byGoal.has(t.goalId)) { goalOrder.push(t.goalId); byGoal.set(t.goalId, []); }
-        byGoal.get(t.goalId)!.push(t);
-      } else {
-        ungrouped.push(t);
-      }
+  const sortedTasks = useMemo(() => [...liveTasks].sort(
+    (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
+  ), [liveTasks]);
+  const overview = useMemo(() => taskOverview(sortedTasks, showAllTasks), [sortedTasks, showAllTasks]);
+  const visibleTasks = useMemo(() => {
+    if (!groupByGoal || !goalMap.size) return overview.visible;
+    const groups = new Map<string, Task[]>();
+    const other: Task[] = [];
+    for (const task of overview.visible) {
+      if (!task.goalId || !goalMap.has(task.goalId)) { other.push(task); continue; }
+      if (!groups.has(task.goalId)) groups.set(task.goalId, []);
+      groups.get(task.goalId)!.push(task);
     }
-    for (const gid of goalOrder) grouped.push(...byGoal.get(gid)!);
-    return [...grouped, ...ungrouped];
-  }, [liveTasks, groupByGoal, goalMap]);
-
-  // Limit visible tasks to TASK_LIST_LIMIT unless "Show All" is toggled
-  const visibleTasks = showAllTasks ? sortedTasks : sortedTasks.slice(0, TASK_LIST_LIMIT);
+    return [...Array.from(groups.values()).flat(), ...other];
+  }, [overview, groupByGoal, goalMap]);
   const hiddenTaskCount = sortedTasks.length - visibleTasks.length;
-
-  const selectedTask = sortedTasks[taskSelectedIndex] as Task | undefined;
+  // Never dispatch actions to a hidden task from the add/show-all rows.
+  const selectedTask = visibleTasks[taskSelectedIndex];
 
   // Build task ID → title map for agent view
   const taskTitleMap = useMemo(() => {
@@ -650,14 +592,19 @@ export function App({
   }, [liveTasks]);
 
   // Build agent ID → color map to avoid O(n) findIndex per message row during render
+  const [initialRunning] = useState(() => initialTasks.flatMap(task => {
+    const job = initialState.running[task.id];
+    return job ? [job.agent_id] : [];
+  }));
   const agentColorMap = useMemo(() => {
     const colors = getAgentColors();
     const map = new Map<string, string>();
-    for (let i = 0; i < liveAgents.length; i++) {
-      map.set(liveAgents[i]!.id, colors[i % colors.length]!);
+    // Give the first active agents distinct accents, stable across live updates.
+    for (const id of [...initialRunning, ...liveAgents.map(agent => agent.id)]) {
+      if (!map.has(id)) map.set(id, colors[map.size % colors.length]!);
     }
     return map;
-  }, [liveAgents, palette]);
+  }, [initialRunning, liveAgents, palette]);
 
   // Count messages per agent (for LogsFilterPicker)
   const agentMsgCounts = useMemo(() => {
@@ -694,6 +641,10 @@ export function App({
     return { agentTeamMap: map, activeTeamCount: count, teamLeadSet: leads };
   }, [liveTeams]);
 
+  const teamNames = useMemo(() => liveTeams.filter(team => team.status === 'active')
+    .sort((a, b) => b.members.length - a.members.length)
+    .map(team => team.name), [liveTeams]);
+  const runningByAgent = useMemo(() => new Map(Object.values(liveState.running).map(job => [job.agent_id, job])), [liveState.running]);
   const sortedAgents = useMemo(() => {
     const agents = [...liveAgents];
     agents.sort((a, b) => {
@@ -701,11 +652,13 @@ export function App({
       const teamB = agentTeamMap.get(b.id);
       if (teamA && !teamB) return -1;
       if (!teamA && teamB) return 1;
-      if (teamA && teamB && teamA !== teamB) return teamA.localeCompare(teamB);
-      return (AGENT_STATUS_ORDER[a.status] ?? 9) - (AGENT_STATUS_ORDER[b.status] ?? 9);
+      if (teamA && teamB && teamA !== teamB) return teamNames.indexOf(teamA) - teamNames.indexOf(teamB);
+      return (AGENT_STATUS_ORDER[a.status] ?? 9) - (AGENT_STATUS_ORDER[b.status] ?? 9)
+        || Number(teamLeadSet.has(b.id)) - Number(teamLeadSet.has(a.id))
+        || (teamA ? a.name.localeCompare(b.name) : 0);
     });
     return agents;
-  }, [liveAgents, agentTeamMap]);
+  }, [liveAgents, agentTeamMap, teamNames, teamLeadSet]);
 
   const selectedAgent = sortedAgents[agentSelectedIndex] as Agent | undefined;
 
@@ -781,7 +734,7 @@ export function App({
     return () => { if (flushTimer.current) clearTimeout(flushTimer.current); };
   }, []);
 
-  const addMessage = useCallback((text: string, color: string, opts?: { agentId?: string; taskId?: string; detail?: string; msgType?: MsgType }) => {
+  const addMessage = useCallback((text: string, color: string, opts?: Omit<StatusMessage, 'text' | 'color' | 'time' | 'ts'>) => {
     const now = new Date();
     const time = now.toLocaleTimeString('en-US', {
       hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit',
@@ -944,7 +897,7 @@ export function App({
           if (!summary) return null; // skip empty assistant messages
           text = summary;
           const cls = classifyAgentSummary(text);
-          msgType = cls.msgType;
+          msgType = entry.type === 'command_run' ? 'tool' : cls.msgType;
           color = cls.color;
         }
 
@@ -954,6 +907,7 @@ export function App({
         time,
         ts: new Date(entry.timestamp).getTime(),
         agentId: entry.agentId,
+        runId: entry.runId,
         taskId: entry.taskId,
         detail,
         msgType,
@@ -1420,7 +1374,6 @@ export function App({
     }
     return { ...counts, teams: activeTeamCount };
   }, [liveTasks, activeTeamCount]);
-  const runningCount = headerStats.running;
   const headerTokens: HeaderTokens = useMemo(() => ({
     input: liveState.stats.total_tokens.input ?? 0,
     output: liveState.stats.total_tokens.output ?? 0,
@@ -1430,77 +1383,42 @@ export function App({
     cache_write: liveState.stats.total_tokens.cache_write ?? 0,
   }), [liveState.stats.total_tokens, totalTokens]);
 
-  // Fixed rows: Header(5) + gap(1) + SectionLabel(1) + gap(1) + CommandBar(1) = 9
-  const fixedRows = 9;
-  const contentH = Math.max(4, H - fixedRows);
-  // Adaptive split: task/agent list takes only what it needs, rest goes to feed/logs
-  // Team section headers add extra rows: one per team + one for unassigned (if teams exist)
-  const teamAgentCount = agentTeamMap.size;
-  const hasUnassigned = liveAgents.length > teamAgentCount;
-  const agentSectionRows = activeTeamCount > 0
-    ? activeTeamCount + (hasUnassigned ? 1 : 0)
-    : 0;
-  // Count section header rows when grouped by goal
-  const taskGroupSectionRows = useMemo(() => {
-    if (!groupByGoal || goalMap.size === 0) return 0;
-    let sections = 0;
-    const seen = new Set<string>();
-    let hasUngrouped = false;
-    for (const t of visibleTasks) {
-      if (t.goalId && goalMap.has(t.goalId)) {
-        if (!seen.has(t.goalId)) { seen.add(t.goalId); sections++; }
-      } else {
-        hasUngrouped = true;
-      }
-    }
-    if (hasUngrouped) sections++;
-    return sections;
-  }, [groupByGoal, goalMap, visibleTasks]);
-  const listItemCount = activeView === 'goals' ? sortedGoals.length + 1 :
-    activeView === 'tasks' ? visibleTasks.length + 1 + (hiddenTaskCount > 0 ? 1 : 0) + taskGroupSectionRows : // +1 for "+ add" row, +1 for "show all" row, + section headers
-    activeView === 'agents' ? liveAgents.length + 1 + agentSectionRows : 0;
-  const minListH = Math.min(listItemCount + 1, Math.ceil(contentH * 0.5)); // cap at 50%
-  // Base adaptive split, then apply user offset and maximized toggle
-  const baseMainH = activeView === 'logs' ? contentH : Math.max(2, Math.min(minListH, contentH - 4));
-  let mainH: number;
-  let feedH: number;
-  if (activeView === 'logs') {
-    mainH = contentH;
-    feedH = 0;
-  } else if (isDetailMaximized) {
-    mainH = 0;
-    feedH = Math.max(1, contentH);
-  } else {
-    // Apply splitOffset: negative = more detail, positive = more list
-    const adjusted = Math.max(3, Math.min(baseMainH + splitOffset, contentH - 4));
-    mainH = adjusted;
-    feedH = Math.max(1, contentH - adjusted);
-  }
-  const ruleW = Math.max(10, W - 2);
+  const logs = useMemo(() => messages.filter(message =>
+    (!logAgentFilter.size || !message.agentId || logAgentFilter.has(message.agentId))
+      && logTypeFilter.has(message.msgType ?? 'info'),
+  ), [messages, logAgentFilter, logTypeFilter]);
+  const logPreset = ACTIVITY_PRESETS.find(p => p.types.length === logTypeFilter.size && p.types.every(t => logTypeFilter.has(t)));
+  const pad = W >= 96 ? 2 : 1;
+  const inner = Math.max(1, W - 2 * pad);
+  const roomy = H >= 28;
+  const headerH = (inner < 78 ? 4 : 3) + (roomy ? 3 : 1);
+  const undoRows = Math.min(3, pendingDeletions.length);
+  const banners = Math.min(toasts.length, 2) + undoRows;
+  const contentH = Math.max(1, H - headerH - 2 - banners);
+  const gutter = W >= 100 ? 5 : 3;
+  const wide = W >= 80;
+  const baseList = wide
+    ? Math.min(Math.round(inner * 0.64), inner - gutter - Math.min(34, Math.floor(inner * 0.39)))
+    : Math.round(contentH * 0.58);
+  const minSplitOffset = Math.min(0, (wide ? 30 : 3) - baseList);
+  const maxSplitOffset = Math.max(0, (wide ? inner - gutter - 27 : contentH - 4) - baseList);
+  useEffect(() => {
+    setSplitOffset(offset => Math.min(maxSplitOffset, Math.max(minSplitOffset, offset)));
+  }, [minSplitOffset, maxSplitOffset]);
 
   // Suggestions for command mode
   const suggestions = useMemo(
-    () => inputMode === 'command' ? resolveSuggestions(inputValue) : [],
+    () => inputMode === 'command' ? resolveSuggestions(inputValue).filter(s => s.cmd) : [],
     [inputMode, inputValue],
   );
 
-  // Clamp splitOffset when terminal resizes
-  const maxSplitOffset = contentH - 4 - 3; // list min 3, detail min 4
+  // Clamp the cursor after refreshes, deletions and changes to the log filters.
   useEffect(() => {
-    if (splitOffset > maxSplitOffset) setSplitOffset(maxSplitOffset);
-    if (splitOffset < -maxSplitOffset) setSplitOffset(-maxSplitOffset);
-  }, [contentH]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Clamp scroll offsets when data changes
-  useEffect(() => {
-    setTaskScrollOffset((o) => Math.min(o, Math.max(0, visibleTasks.length - mainH)));
-  }, [visibleTasks.length, mainH]);
-  useEffect(() => {
-    setAgentScrollOffset((o) => Math.min(o, Math.max(0, sortedAgents.length - mainH)));
-  }, [sortedAgents.length, mainH]);
-  useEffect(() => {
-    setGoalScrollOffset((o) => Math.min(o, Math.max(0, sortedGoals.length - mainH)));
-  }, [sortedGoals.length, mainH]);
+    setTaskSelectedIndex(i => Math.min(i, Math.max(0, visibleTasks.length + Number(!!onCreateTask) + Number(hiddenTaskCount > 0) - 1)));
+    setAgentSelectedIndex(i => Math.min(i, Math.max(0, sortedAgents.length + Number(!!onAddAgent) - 1)));
+    setGoalSelectedIndex(i => Math.min(i, Math.max(0, sortedGoals.length + Number(!!onCreateGoal) - 1)));
+    setLogSelectedIndex(i => Math.min(i, logs.length - 1));
+  }, [visibleTasks.length, hiddenTaskCount, sortedAgents.length, sortedGoals.length, logs.length, onCreateTask, onCreateGoal, onAddAgent]);
 
   // Command dispatcher for "/" command bar
   const executeCommand = useCallback((raw: string) => {
@@ -1882,7 +1800,7 @@ export function App({
       // ── /status ──
       case 'status': {
         const running = liveTasks.filter((t) => t.status === 'in_progress').length;
-        addMessage(`${mode}  ${running} running  ${liveTasks.length} tasks  ${sortedAgents.length} agents`, tuiColors.cyan);
+        addMessage(`${mode} · ${running} running  ${liveTasks.length} tasks  ${sortedAgents.length} agents`, tuiColors.cyan);
         return;
       }
 
@@ -1890,7 +1808,7 @@ export function App({
       case 'help': {
         for (const [verb, spec] of Object.entries(COMMAND_REGISTRY)) {
           const subs = spec.sub ? ' ' + spec.sub.join('|') : spec.args ? ' ' + spec.args : '';
-          addMessage(`  /${verb}${subs}  \u2014 ${spec.help}`, tuiColors.silver);
+          addMessage(`  /${verb}${subs}  \u2014 ${spec.help}`, tuiColors.silver, { commandHelp: { verb, description: spec.help } });
         }
         return;
       }
@@ -1942,7 +1860,7 @@ export function App({
     }
 
     // ── Agent filter picker open: block App keys ──
-    if (showAgentPicker) return;
+    if (showAgentPicker || showTypePicker) return;
 
     // ── Ctrl+S / Cmd+S: open Agent Shop from agent wizard ──
     if ((key.ctrl || key.meta) && input === 's' && inputMode === 'wizard' && wizardConfig?.kind === 'agent') {
@@ -1951,6 +1869,8 @@ export function App({
     }
 
     // ── Input mode: all keys go to the text buffer ──
+    // FormWizard owns Esc (back one step), text editing and confirmation.
+    if (inputMode === 'wizard') return;
     if (inputMode !== 'none') {
       if (key.escape) {
         setInputMode('none');
@@ -2057,30 +1977,35 @@ export function App({
         setGoalDetailScroll(0);
         return;
       }
+      if (activityMaximized) {
+        setActivityMaximized(false);
+        return;
+      }
       if (activeView === 'logs' && logSelectedIndex >= 0) {
         // Return to tail mode
         setLogSelectedIndex(-1);
-        setLogScrollOffset(0);
+
         return;
       }
       return;
     }
 
-    // +/=: expand detail panel (shrink list by 3 rows)
+    const setMaximized = detailOpen ? setIsDetailMaximized : setActivityMaximized;
+    // +/- adjust the column split, or the row split in a narrow terminal.
     if ((input === '+' || input === '=') && activeView !== 'logs') {
-      if (isDetailMaximized) {
-        setIsDetailMaximized(false);
-        setSplitOffset(-Math.floor(contentH / 2)); // start with large detail
+      if (maximized) {
+        setMaximized(false);
+        setSplitOffset(Math.floor(minSplitOffset / 2)); // start with large detail
       } else {
-        setSplitOffset((o) => Math.max(-maxSplitOffset, o - 3));
+        setSplitOffset((o) => Math.max(minSplitOffset, o - 3));
       }
       return;
     }
     // -: shrink detail panel (expand list by 3 rows)
     if (input === '-' && activeView !== 'logs') {
-      if (isDetailMaximized) {
-        setIsDetailMaximized(false);
-        setSplitOffset(Math.floor(contentH / 2)); // start with large list
+      if (maximized) {
+        setMaximized(false);
+        setSplitOffset(Math.floor(maxSplitOffset / 2)); // start with large list
       } else {
         setSplitOffset((o) => Math.min(maxSplitOffset, o + 3));
       }
@@ -2088,7 +2013,7 @@ export function App({
     }
     // M (shift+m): toggle fullscreen detail panel
     if (input === 'M' && activeView !== 'logs') {
-      setIsDetailMaximized((v) => !v);
+      setMaximized((v) => !v);
       return;
     }
 
@@ -2127,6 +2052,7 @@ export function App({
     // F (uppercase): quick cycle type filter presets (backward compat)
     if (input === 'F' && activeView === 'logs' && !detailOpen && !showAgentPicker && !showTypePicker) {
       setLogTypeFilter((prev) => new Set(cyclePreset(prev).types));
+      setLogSelectedIndex(-1);
       return;
     }
 
@@ -2264,7 +2190,7 @@ export function App({
     if ((input === 's' || input === 'S') && activeView === 'tasks') {
       setShowAllTasks((v) => !v);
       setTaskSelectedIndex(0);
-      setTaskScrollOffset(0);
+
       return;
     }
 
@@ -2272,7 +2198,7 @@ export function App({
     if ((input === 'g' || input === 'G') && activeView === 'tasks' && !detailOpen) {
       setGroupByGoal((v) => !v);
       setTaskSelectedIndex(0);
-      setTaskScrollOffset(0);
+
       return;
     }
 
@@ -2347,7 +2273,7 @@ export function App({
       if (activeView === 'tasks' && taskSelectedIndex === showAllRowIdx) {
         setShowAllTasks((v) => !v);
         setTaskSelectedIndex(0);
-        setTaskScrollOffset(0);
+
         return;
       }
       // Enter on "+ add task..." row → open task wizard
@@ -2381,7 +2307,8 @@ export function App({
         setDetailOpen((prev) => !prev);
         return;
       }
-      if (activeView === 'logs' && logSelectedIndex >= 0) {
+      if (activeView === 'logs' && logs.length) {
+        if (logSelectedIndex < 0) setLogSelectedIndex(logs.length - 1);
         setDetailOpen((prev) => !prev);
         return;
       }
@@ -2401,100 +2328,36 @@ export function App({
       return;
     }
 
-    // Navigation with scroll offset (functional updaters to avoid stale closures)
-    if (key.upArrow || input === 'k') {
-      if (activeView === 'goals' && detailOpen) {
-        setGoalDetailScroll((s) => Math.max(0, s - 1));
-        return;
-      }
-      if (activeView === 'goals') {
-        setGoalSelectedIndex((i) => {
-          const next = Math.max(0, i - 1);
-          setGoalScrollOffset((o) => (next < o ? next : o));
-          return next;
-        });
-      } else if (activeView === 'tasks') {
-        setTaskSelectedIndex((i) => {
-          const next = Math.max(0, i - 1);
-          setTaskScrollOffset((o) => (next < o ? next : o));
-          return next;
-        });
-      } else if (activeView === 'agents') {
-        setAgentSelectedIndex((i) => {
-          const next = Math.max(0, i - 1);
-          setAgentScrollOffset((o) => (next < o ? next : o));
-          return next;
-        });
-      } else if (activeView === 'logs') {
-        setLogSelectedIndex((i) => {
-          // If at tail (-1), jump to last message
-          if (i === -1) {
-            const last = messages.length - 1;
-            setLogScrollOffset(Math.max(0, last - mainH + 2));
-            return Math.max(0, last);
-          }
-          const next = Math.max(0, i - 1);
-          setLogScrollOffset((o) => (next < o ? next : o));
-          return next;
-        });
-      }
-    }
-    if (key.downArrow || input === 'j') {
-      if (activeView === 'goals' && detailOpen) {
-        setGoalDetailScroll((s) => s + 1); // GoalDetailPanel clamps internally
-        return;
-      }
-      if (activeView === 'goals') {
-        const maxIdx = sortedGoals.length + (onCreateGoal ? 1 : 0) - 1;
-        setGoalSelectedIndex((i) => {
-          const next = Math.min(Math.max(0, maxIdx), i + 1);
-          setGoalScrollOffset((o) => (next >= o + mainH ? next - mainH + 1 : o));
-          return next;
-        });
-      } else if (activeView === 'tasks') {
-        const maxIdx = visibleTasks.length + (onCreateTask ? 1 : 0) + (hiddenTaskCount > 0 ? 1 : 0) - 1; // +1 for add row, +1 for show-all row
-        setTaskSelectedIndex((i) => {
-          const next = Math.min(Math.max(0, maxIdx), i + 1);
-          setTaskScrollOffset((o) => (next >= o + mainH ? next - mainH + 1 : o));
-          return next;
-        });
-      } else if (activeView === 'agents') {
-        const maxIdx = sortedAgents.length + (onAddAgent ? 1 : 0) - 1; // +1 for add row
-        setAgentSelectedIndex((i) => {
-          const next = Math.min(Math.max(0, maxIdx), i + 1);
-          setAgentScrollOffset((o) => (next >= o + mainH ? next - mainH + 1 : o));
-          return next;
-        });
-      } else if (activeView === 'logs') {
-        setLogSelectedIndex((i) => {
-          if (i === -1) return -1; // already at tail
-          const maxIdx = messages.length - 1;
-          if (i >= maxIdx) { // past end → return to tail mode
-            setLogScrollOffset(0);
-            return -1;
-          }
-          const next = i + 1;
-          setLogScrollOffset((o) => (next >= o + mainH - 1 ? next - mainH + 2 : o));
-          return next;
-        });
-      }
-    }
+    const delta = key.upArrow || input === 'k' ? -1 : key.downArrow || input === 'j' ? 1 : 0;
+    if (!delta) return;
+    const move = (length: number) => (index: number) => Math.max(0, Math.min(length - 1, index + delta));
+    if (activeView === 'goals' && detailOpen) setGoalDetailScroll(i => Math.max(0, i + delta));
+    else if (activeView === 'goals') setGoalSelectedIndex(move(sortedGoals.length + Number(!!onCreateGoal)));
+    else if (activeView === 'tasks') setTaskSelectedIndex(move(visibleTasks.length + Number(!!onCreateTask) + Number(hiddenTaskCount > 0)));
+    else if (activeView === 'agents') setAgentSelectedIndex(move(sortedAgents.length + Number(!!onAddAgent)));
+    else setLogSelectedIndex(i => {
+      if (i === -1) return delta < 0 ? logs.length - 1 : -1;
+      return i + delta >= logs.length ? -1 : Math.max(0, i + delta);
+    });
   });
 
   const inInput = inputMode !== 'none';
-  const selectedLog = logSelectedIndex >= 0 ? messages[logSelectedIndex] : undefined;
-  const detailResizeHint = isDetailMaximized ? '+/- exit max' : '+/- resize \u2502 M max';
+  const selectedLog = logSelectedIndex >= 0 ? logs[logSelectedIndex] : logs.at(-1);
+  const detailResizeHint = isDetailMaximized ? '+/- exit max'
+    : wide && inner - gutter - (baseList + splitOffset) < 30 ? '+/- · M max' : '+/- resize \u2502 M max';
   const showTaskDetail = !inInput && detailOpen && activeView === 'tasks' && selectedTask;
   const showAgentDetail = !inInput && detailOpen && activeView === 'agents' && selectedAgent;
   const showGoalDetail = !inInput && detailOpen && activeView === 'goals' && selectedGoal;
   const showLogDetail = !inInput && detailOpen && activeView === 'logs' && selectedLog;
 
-  // Memoize filtered task logs to avoid O(500) filter on every render
-  const selectedTaskId = selectedTask?.id;
-  const memoizedTaskLogs = useMemo(() => {
-    if (!selectedTaskId) return [];
-    return messages.filter((m) => m.taskId === selectedTaskId);
-  }, [messages, selectedTaskId]);
+  // Only collect related events when the matching detail is visible.
+  const detailTaskId = showTaskDetail ? selectedTask.id : undefined;
+  const detailAgentId = showAgentDetail ? selectedAgent.id : undefined;
+  const relatedEvents = useMemo(() => {
+    if (detailTaskId) return messages.filter(m => m.taskId === detailTaskId);
+    if (detailAgentId) return messages.filter(m => m.agentId === detailAgentId);
+    return [];
+  }, [messages, detailTaskId, detailAgentId]);
 
   const canRun = !inInput && activeView === 'tasks' && selectedTask && RUNNABLE.has(selectedTask.status) && !!onRunTask;
   const canNew = !inInput && !detailOpen && (
@@ -2525,229 +2388,178 @@ export function App({
   const showSuggestions = inputMode === 'command' && suggestions.length > 0;
   const isPasteCapable = wizardConfig?.kind === 'task' || wizardConfig?.kind === 'edit_task';
 
+  // On wide terminals the same panel hosts activity, details and input.
+  // Leave the entire row available to the editor on small terminals.
+  const picker = showAgentPicker || showTypePicker;
+  const fullscreen = (maximized && activeView !== 'logs')
+    || (picker && W < 100) || (inputMode === 'wizard' && W < 110)
+    || (W < 80 && (inInput || detailOpen));
+  const split = wide && !fullscreen;
+  const panelMin = picker ? 55 : inputMode === 'wizard' ? 61 : inputMode === 'command' ? 40 : 27;
+  const adjustedList = baseList + (activeView === 'logs' ? 0 : splitOffset);
+  const listW = split ? Math.max(30, Math.min(inner - gutter - panelMin, adjustedList)) : inner;
+  const panelW = split ? inner - listW - gutter : inner;
+  const mainH = fullscreen ? 0 : split ? contentH : Math.max(3, Math.min(contentH - 4, adjustedList));
+  const panelH = fullscreen || split ? contentH : Math.max(1, contentH - mainH);
+  const feedH = Math.max(1, panelH - 1);
+  const nudge = activeView === 'tasks' && (onboardingStep === 'task_created' || onboardingStep === 'run_started');
+  const firstDone = activeView === 'tasks' && onboardingStep === 'completed';
+  const noticeH = nudge ? 4 : firstDone ? 8 : 0;
+  const itemCount = activeView === 'goals' ? sortedGoals.length : activeView === 'tasks' ? visibleTasks.length
+    : activeView === 'agents' ? sortedAgents.length : logs.length;
+  const position = activeView === 'goals' ? goalSelectedIndex : activeView === 'tasks' ? taskSelectedIndex
+    : activeView === 'agents' ? agentSelectedIndex : logSelectedIndex;
+  const side = { width: panelW, height: feedH };
+  const maps = { agentNameMap, agentColorMap };
+  const byGoal = groupByGoal && goalMap.size > 0;
+  const logFilter = logPreset?.label ?? logTypeFilter.size + ' types';
+  const goalTitles = { active: 'green', paused: 'yellow', achieved: 'amber', abandoned: 'silver' } as const;
+
+  const list = activeView === 'tasks' ? (
+    onboardingStep === 'welcome' && !visibleTasks.length ? <WelcomeScreen width={listW} height={mainH} /> :
+    <StudioList items={visibleTasks} selected={taskSelectedIndex} height={Math.max(1, mainH - noticeH)} width={listW}
+      add={onCreateTask ? 'task' : undefined} hidden={hiddenTaskCount} expanded={showAllTasks && overview.canExpand}
+      group={t => byGoal ? t.goalId && goalMap.has(t.goalId) ? t.goalId : '' : overview.sectionFor(t).title}
+      heading={(id, task, total, shown) => {
+        if (byGoal) {
+          const goal = goalMap.get(id);
+          const linked = tasksByGoalMap.get(id) ?? [];
+          return goal ? <GoalSectionRow width={listW} goalTitle={goal.title} taskCount={linked.length}
+            doneCount={linked.filter(t => t.status === 'done').length} />
+            : <UngroupedSectionRow width={listW} taskCount={total} />;
+        }
+        const section = overview.sectionFor(task);
+        return <SectionBar title={id} color={tuiColors[section.color]} background={tuiColors[section.background]}
+          count={sectionCount(shown, section.count)} />;
+      }}
+      row={(task, selected) => <TaskRow task={task} selected={selected} width={listW} agentNameMap={agentNameMap}
+        startedAt={liveState.running[task.id]?.started_at} goalMap={byGoal ? undefined : goalMap} />} />
+  ) : activeView === 'agents' ? (
+    <StudioList items={sortedAgents} selected={agentSelectedIndex} width={listW} height={mainH}
+      add={onAddAgent ? 'agent' : undefined} group={agent => agentTeamMap.get(agent.id) ?? ''}
+      heading={(team, _, total, shown) => {
+        const index = teamNames.indexOf(team);
+        return <SectionBar title={team.toUpperCase() || (activeTeamCount ? 'UNASSIGNED' : 'AGENTS')}
+          color={index < 0 ? tuiColors.silver : [tuiColors.green, tuiColors.pink, tuiColors.amber][index % 3]!}
+          background={index < 0 ? tuiColors.neutralBg : [tuiColors.successBg, tuiColors.errorBg, tuiColors.accentBg][index % 3]!}
+          count={sectionCount(shown, total)} />;
+      }}
+      row={(agent, selected) => {
+        const job = runningByAgent.get(agent.id);
+        return <AgentRow agent={agent} selected={selected} width={listW} runningEntry={job}
+          currentTaskTitle={taskTitleMap.get(job?.task_id ?? agent.current_task ?? '')} isLead={teamLeadSet.has(agent.id)} />;
+      }} />
+  ) : activeView === 'goals' ? (
+    <StudioList items={sortedGoals} selected={goalSelectedIndex} width={listW} height={mainH}
+      add={onCreateGoal ? 'goal' : undefined} group={g => g.status}
+      heading={(id, g, total, shown) => <SectionBar title={id.toUpperCase()} color={tuiColors[goalTitles[g.status]]}
+        background={g.status === 'active' ? tuiColors.successBg : g.status === 'paused' ? tuiColors.warnBg : tuiColors.accentBg}
+        count={sectionCount(shown, total)} />}
+      row={(goal, selected) => <GoalRow goal={goal} selected={selected} width={listW} agentNameMap={agentNameMap} tasksByGoal={tasksByGoalMap.get(goal.id)} />} />
+  ) : (
+    <LogList messages={logs} total={messages.length} selected={logSelectedIndex} filter={logFilter}
+      selectedAgents={logAgentFilter} height={mainH} width={listW} {...maps} />
+  );
+
+  const panel = showAgentPicker ? (
+    <LogsFilterPicker agents={sortedAgents} selected={logAgentFilter} msgCounts={agentMsgCounts} colorMap={agentColorMap}
+      maxHeight={panelH} onConfirm={sel => { setLogAgentFilter(sel); setLogSelectedIndex(-1); setShowAgentPicker(false); }}
+      onCancel={() => setShowAgentPicker(false)} />
+  ) : showTypePicker ? (
+    <LogsTypeFilterPicker selected={logTypeFilter} typeCounts={typeMsgCounts}
+      onConfirm={sel => { setLogTypeFilter(sel as Set<MsgType>); setLogSelectedIndex(-1); setShowTypePicker(false); }}
+      onCancel={() => setShowTypePicker(false)} />
+  ) : inputMode === 'wizard' && wizardConfig ? (
+    <FormWizard key={wizardConfig.kind + '-' + wizardConfig.title} title={wizardConfig.title} steps={wizardConfig.steps}
+      onComplete={handleWizardComplete} onCancel={handleWizardCancel} width={panelW} height={panelH}
+      onPasteImage={isPasteCapable ? handlePasteImage : undefined}
+      onSuggestionSelected={wizardConfig.kind === 'agent' ? handleSuggestionSelected : undefined}
+      footerExtra={pendingAttachments.length > 0 && isPasteCapable ? '📎' + pendingAttachments.length : undefined} />
+  ) : inInput ? (
+    <>
+      <PanelHeading title={inputMode === 'command' ? 'COMMANDS' : 'NEW TASK'} hint="Esc close" />
+      <Box height={1} backgroundColor={tuiColors.neutralBg}>
+        <UnifiedTextInput cursor={inputHook.cursor} prefix="" width={panelW} ghost={resolveCompletion(inputValue) ?? undefined} />
+      </Box>
+      <SuggestionsPanel suggestions={suggestions} selectedIndex={suggestionIndex} width={panelW} height={Math.max(1, feedH - 1)} />
+    </>
+  ) : showTaskDetail ? (
+    <>
+      <PanelHeading title="DETAIL" hint={detailResizeHint} />
+      <DetailPanel task={selectedTask} {...side} {...maps} taskLogs={relatedEvents} taskTitleMap={taskTitleMap}
+        running={liveState.running[selectedTask.id]} goal={goalMap.get(selectedTask.goalId ?? '')} />
+    </>
+  ) : showGoalDetail ? (
+    <>
+      <PanelHeading title="GOAL:" hint={detailResizeHint} />
+      <GoalDetailPanel goal={selectedGoal} {...side} agentNameMap={agentNameMap} tasks={selectedGoalTasks}
+        progressReport={goalProgressReport} scrollOffset={goalDetailScroll} onClampScroll={setGoalDetailScroll} />
+    </>
+  ) : showAgentDetail ? (
+    <>
+      <PanelHeading title="AGENT" hint={detailResizeHint} />
+      <AgentDetailPanel agent={selectedAgent} {...side} {...maps} events={relatedEvents} running={runningByAgent.get(selectedAgent.id)}
+        taskTitle={taskTitleMap.get(runningByAgent.get(selectedAgent.id)?.task_id ?? selectedAgent.current_task ?? '')}
+        teamName={agentTeamMap.get(selectedAgent.id)} />
+    </>
+  ) : activeView === 'logs' ? (
+    selectedLog && <EventPanel width={panelW} height={panelH} messages={logs} message={selectedLog}
+      detail={!!showLogDetail} taskTitleMap={taskTitleMap} {...maps} />
+  ) : messages.length || itemCount ? (
+    <>
+      <PanelHeading title="ACTIVITY" hint={'F:' + activityFilterLabel.toUpperCase() + ' · ' + activityFilteredMessages.length + '/' + messages.length} />
+      {messages.length ? <ActivityFeed messages={activityFilteredMessages} height={Math.max(1, feedH - 1)} width={panelW} {...maps} />
+        : <Text color={tuiColors.silver}>Waiting for activity</Text>}
+      <Box flexGrow={1} />
+      <Box justifyContent="space-between"><Text color={tuiColors.amber}>L actions ›</Text><Text color={tuiColors.silver}>UTC</Text></Box>
+    </>
+  ) : (
+    <OnboardingBox width={panelW} count={itemCount}
+      config={activeView === 'goals' ? ONBOARDING_GOALS : activeView === 'agents' ? ONBOARDING_AGENTS : ONBOARDING_TASKS} />
+  );
+
   return (
     <TuiPaletteContext.Provider value={palette}>
-      <Box flexDirection="column" width={W} height={H}>
-      {/* Header: brand + tabs + status + stats ribbon */}
-      <Header
-        projectName={projectName}
-        activeView={activeView}
-        mode={mode}
-        stats={headerStats}
-        tokens={headerTokens}
-        uptime={uptime}
-        width={W}
-        version={version}
-        latestVersion={latestVersion}
-        updateInstalled={updateInstalled}
-        taskBadge={hiddenTaskCount > 0 ? sortedTasks.length : undefined}
-        flashTab={flashTab?.tab}
-        flashColor={flashTab?.color}
-        onFlashComplete={flashTab ? () => setFlashTab(undefined) : undefined}
-      />
-
-      {/* Breathing room after header */}
-      <Box height={1} />
-
-      {/* Help overlay — replaces all content when active */}
-      {showHelpOverlay && (
-        <HelpOverlay width={W} height={H - 7} />
-      )}
-
-      {/* Onboarding welcome screen — replaces tasks view when step=welcome */}
-      {!showHelpOverlay && onboardingStep === 'welcome' && activeView === 'tasks' && (
-        <WelcomeScreen width={W} height={H} />
-      )}
-
-      {/* Main content area */}
-      {!showHelpOverlay && activeView === 'goals' && (
-        <GoalsContent
-          goals={sortedGoals}
-          selectedIndex={goalSelectedIndex}
-          scrollOffset={goalScrollOffset}
-          height={mainH}
-          width={ruleW}
-          showAddRow={!!onCreateGoal}
-          agentNameMap={agentNameMap}
-          tasksByGoalMap={tasksByGoalMap}
-        />
-      )}
-      {!showHelpOverlay && onboardingStep !== 'welcome' && activeView === 'tasks' && (
-        <TasksContent
-          tasks={visibleTasks}
-          selectedIndex={taskSelectedIndex}
-          scrollOffset={taskScrollOffset}
-          height={mainH}
-          width={ruleW}
-          showAddRow={!!onCreateTask}
-          agentNameMap={agentNameMap}
-          hiddenCount={hiddenTaskCount}
-          goalMap={goalMap}
-          groupByGoal={groupByGoal}
-        />
-      )}
-      {/* Onboarding nudge — shown under task list for task_created/run_started */}
-      {!showHelpOverlay && activeView === 'tasks' && (onboardingStep === 'task_created' || onboardingStep === 'run_started') && (
-        <OnboardingNudge step={onboardingStep} width={W} />
-      )}
-      {/* Onboarding toast — shown once when first task completes */}
-      {!showHelpOverlay && activeView === 'tasks' && onboardingStep === 'completed' && (
-        <OnboardingToast width={W} />
-      )}
-      {!showHelpOverlay && activeView === 'agents' && (
-        <AgentsContent
-          agents={sortedAgents}
-          selectedIndex={agentSelectedIndex}
-          scrollOffset={agentScrollOffset}
-          height={mainH}
-          width={ruleW}
-          state={liveState}
-          taskTitleMap={taskTitleMap}
-          showAddRow={!!onAddAgent}
-          agentTeamMap={agentTeamMap}
-          teamLeadSet={teamLeadSet}
-          activeTeamCount={activeTeamCount}
-        />
-      )}
-{!showHelpOverlay && activeView === 'logs' && (
-        <>
-        <LogsContent
-          messages={messages}
-          height={(showAgentPicker || showTypePicker) ? Math.max(3, mainH - 16) : mainH}
-          agents={sortedAgents}
-          logAgentFilter={logAgentFilter}
-          logTypeFilter={logTypeFilter}
-          selectedIndex={logSelectedIndex}
-          scrollOffset={logScrollOffset}
-          agentNameMap={agentNameMap}
-          agentColorMap={agentColorMap}
-          agentMsgCounts={agentMsgCounts}
-          taskTitleMap={taskTitleMap}
-          width={ruleW}
-        />
-        {showAgentPicker && (
-          <Box paddingX={2}>
-            <LogsFilterPicker
-              agents={sortedAgents}
-              selected={logAgentFilter}
-              msgCounts={agentMsgCounts}
-              colorMap={agentColorMap}
-              maxHeight={Math.min(mainH - 4, 18)}
-              onConfirm={(sel) => { setLogAgentFilter(sel); setShowAgentPicker(false); }}
-              onCancel={() => setShowAgentPicker(false)}
-            />
+      <Box flexDirection="column" width={W} height={H} backgroundColor={tuiColors.canvas} overflow="hidden">
+      <Box flexDirection="column" width={W} height={headerH} paddingX={pad} paddingTop={roomy ? 1 : 0} flexShrink={0}>
+        <Header projectName={projectName} activeView={activeView} mode={mode} stats={headerStats} tokens={headerTokens}
+          uptime={uptime} width={inner} roomy={roomy} version={version} latestVersion={latestVersion} updateInstalled={updateInstalled}
+          taskBadge={hiddenTaskCount > 0 ? sortedTasks.length : undefined}
+          flashTab={flashTab?.tab} flashColor={flashTab?.color} onFlashComplete={flashTab ? () => setFlashTab(undefined) : undefined} />
+      </Box>
+      <Box width={W} height={contentH} flexShrink={0} overflow="hidden" paddingX={pad} flexDirection={split ? 'row' : 'column'}>
+        {showHelpOverlay ? <HelpOverlay width={inner} height={contentH} /> : <>
+          {!fullscreen && <Box flexDirection="column" width={listW} height={mainH} overflow="hidden">
+            {list}
+            {nudge && <OnboardingNudge step={onboardingStep} width={listW} />}
+            {firstDone && <OnboardingToast width={listW} />}
+          </Box>}
+          {split && <Box width={gutter} justifyContent="center">
+            <Text color={tuiColors.rule}>{Array(contentH).fill('│').join('\n')}</Text>
+          </Box>}
+          <Box key="panel" flexDirection="column" width={panelW} height={panelH} overflow="hidden">
+            {panel}
           </Box>
-        )}
-        {showTypePicker && (
-          <Box paddingX={2}>
-            <LogsTypeFilterPicker
-              selected={logTypeFilter}
-              typeCounts={typeMsgCounts}
-              onConfirm={(sel) => { setLogTypeFilter(sel as Set<MsgType>); setShowTypePicker(false); }}
-              onCancel={() => setShowTypePicker(false)}
-            />
-          </Box>
-        )}
-        </>
-      )}
-
-      {/* Breathing room before bottom panel */}
-      <Box height={1} />
-
-      {/* Bottom panel: WIZARD or SUGGESTIONS or NEW TASK or DETAIL or ACTIVITY */}
-      {showHelpOverlay ? null : inputMode === 'wizard' && wizardConfig ? (
-        <FormWizard
-          key={`${wizardConfig.kind}-${wizardConfig.title}`}
-          title={wizardConfig.title}
-          steps={wizardConfig.steps}
-          onComplete={handleWizardComplete}
-          onCancel={handleWizardCancel}
-          width={ruleW}
-          height={feedH}
-          onPasteImage={isPasteCapable ? handlePasteImage : undefined}
-          onSuggestionSelected={wizardConfig.kind === 'agent' ? handleSuggestionSelected : undefined}
-          footerExtra={
-            pendingAttachments.length > 0 && isPasteCapable ? `\uD83D\uDCCE${pendingAttachments.length}`
-            : undefined
-          }
-        />
-      ) : showSuggestions ? (
-        <>
-          <SectionLabel label="COMMANDS" width={ruleW} />
-          <SuggestionsPanel
-            suggestions={suggestions}
-            selectedIndex={suggestionIndex}
-            height={Math.min(suggestions.length, feedH)}
-            width={ruleW}
-          />
-        </>
-      ) : inputMode === 'new_task' ? (
-        <>
-          <InputSectionLabel mode={inputMode} width={ruleW} />
-          <InputPanel mode={inputMode} cursor={inputHook.cursor} width={ruleW} />
-        </>
-      ) : showTaskDetail ? (
-        <>
-          <DetailSectionLabel task={selectedTask} width={ruleW} resizeHint={detailResizeHint} />
-          <DetailPanel task={selectedTask} height={feedH} width={ruleW}
-            taskLogs={memoizedTaskLogs}
-            agentNameMap={agentNameMap}
-            taskTitleMap={taskTitleMap} />
-        </>
-      ) : showGoalDetail ? (
-        <>
-          <SectionLabel label={`GOAL: ${selectedGoal.title}`} width={ruleW}
-            suffixLen={detailResizeHint.length + 2}
-            suffix={<Text color={tuiColors.dim}> {detailResizeHint} </Text>} />
-          <GoalDetailPanel goal={selectedGoal} height={feedH} width={ruleW} agentNameMap={agentNameMap} tasks={selectedGoalTasks} progressReport={goalProgressReport} scrollOffset={goalDetailScroll} onClampScroll={setGoalDetailScroll} />
-        </>
-      ) : showAgentDetail ? (
-        <>
-          <AgentDetailSectionLabel agent={selectedAgent} width={ruleW} resizeHint={detailResizeHint} />
-          <AgentDetailPanel agent={selectedAgent} height={feedH} state={liveState} taskTitleMap={taskTitleMap} teamName={agentTeamMap.get(selectedAgent.id)} />
-        </>
-      ) : showLogDetail ? (
-        <>
-          <SectionLabel label="LOG" width={ruleW} />
-          <LogDetailPanel message={selectedLog} height={feedH} width={ruleW} agents={sortedAgents} agentNameMap={agentNameMap} agentColorMap={agentColorMap} taskTitleMap={taskTitleMap} />
-        </>
-      ) : messages.length > 0 && activeView !== 'logs' ? (
-        <>
-          {(() => {
-            const suffixText = ` F:${activityFilterLabel.toUpperCase()} \u2502 ${activityFilteredMessages.length}/${messages.length}`;
-            return <SectionLabel label="ACTIVITY" width={ruleW} suffixLen={suffixText.length} suffix={
-              <>
-                <Text color={tuiColors.dim}> F:</Text>
-                <Text color={tuiColors.amber}>{activityFilterLabel.toUpperCase()}</Text>
-                <Text color={tuiColors.ghost}> {'\u2502'} {activityFilteredMessages.length}/{messages.length}</Text>
-              </>
-            } />;
-          })()}
-          <ActivityFeed messages={activityFilteredMessages} height={Math.max(1, feedH - 1)} width={ruleW}
-            agents={sortedAgents} agentNameMap={agentNameMap} agentColorMap={agentColorMap} />
-        </>
-      ) : activeView === 'goals' ? (
-        <OnboardingBox count={sortedGoals.length} config={ONBOARDING_GOALS} width={ruleW} />
-      ) : activeView === 'tasks' ? (
-        <OnboardingBox count={sortedTasks.length} config={ONBOARDING_TASKS} width={ruleW} />
-      ) : activeView === 'agents' ? (
-        <OnboardingBox count={sortedAgents.length} config={ONBOARDING_AGENTS} width={ruleW} />
-      ) : null}
-
-      {/* Spacer pushes CommandBar to bottom */}
-      <Box flexGrow={1} />
+        </>}
+      </Box>
+      <Box paddingX={pad} height={1} flexShrink={0}><Text color={tuiColors.rule}>{lightRule(inner)}</Text></Box>
 
       {/* Toast notifications — task completion events */}
       <ToastBanner toasts={toasts} onDismiss={handleDismissToast} />
 
       {/* Undo banner — shows pending deletions with countdown */}
       {pendingDeletions.length > 0 && (
-        <UndoBanner deletions={pendingDeletions} width={W} />
+        <UndoBanner deletions={pendingDeletions.slice(-undoRows)} width={W} />
       )}
 
       {/* Command bar */}
       <CommandBar
         mode={inputMode === 'command' ? 'command' : 'navigate'}
+        editorInPanel
+        maximized={maximized && activeView !== 'logs'}
+        position={position}
+        grouped={groupByGoal}
+        inPanel={showHelpOverlay || showAgentPicker || showTypePicker || inputMode === 'wizard'}
         value={inputMode === 'command' ? inputValue : ''}
         completion={inputMode === 'command' ? resolveCompletion(inputValue) : null}
         activeView={activeView}
@@ -2764,10 +2576,8 @@ export function App({
         autoActive={selectedAgent?.autonomous}
         canPause={!!canPause}
         isPaused={selectedGoal?.status === 'paused'}
-        canToggleShowAll={activeView === 'tasks' && sortedTasks.length > TASK_LIST_LIMIT}
-        showAllActive={showAllTasks}
-        hasDetail={!!(showTaskDetail || showAgentDetail || showGoalDetail)}
-        itemCount={activeView === 'goals' ? sortedGoals.length : activeView === 'tasks' ? sortedTasks.length : activeView === 'agents' ? liveAgents.length : messages.length}
+        hasDetail={!!(showTaskDetail || showAgentDetail || showGoalDetail || showLogDetail)}
+        itemCount={itemCount}
         itemLabel={activeView === 'goals' ? 'goals' : activeView === 'tasks' ? 'tasks' : activeView === 'agents' ? 'agents' : 'events'}
         width={W}
         hasSuggestions={showSuggestions}
@@ -2828,832 +2638,16 @@ function SuggestionsPanel({ suggestions, selectedIndex, height, width }: {
   height: number;
   width: number;
 }) {
-  // Scroll suggestions if they exceed height
-  const maxVisible = height;
-  let scrollStart = 0;
-  if (selectedIndex >= maxVisible) {
-    scrollStart = selectedIndex - maxVisible + 1;
-  }
-  const visible = suggestions.slice(scrollStart, scrollStart + maxVisible);
-
+  const start = Math.max(0, selectedIndex - height + 1);
   return (
-    <Box flexDirection="column" paddingX={2}>
-      {visible.map((sug, i) => {
-        const realIndex = i + scrollStart;
-        const isSelected = realIndex === selectedIndex;
-        const marker = isSelected ? '\u25B6' : ' ';
-        // Pad command to fixed width for alignment
-        const cmdPad = Math.min(32, Math.max(14, ...suggestions.map((s) => s.cmd.length + 1)));
-        const cmdText = `${sug.cmd.padEnd(cmdPad)} `;
-        const subsText = sug.subs ? `  ${sug.subs}` : '';
-        const maxDescLen = Math.max(4, width - cmdPad - subsText.length - 9);
-        const desc = sug.desc.length > maxDescLen ? sug.desc.slice(0, maxDescLen - 1) + '\u2026' : sug.desc;
-
+    <Box flexDirection="column">
+      {suggestions.slice(start, start + height).map((s, i) => {
+        const active = start + i === selectedIndex;
+        const color = active ? tuiColors.solidText : undefined;
         return (
-          <Text key={realIndex} wrap="truncate">
-            <Text color={isSelected ? tuiColors.amber : tuiColors.ghost}>{`  ${marker} `}</Text>
-            <Text color={isSelected ? tuiColors.white : tuiColors.silver} bold={isSelected}>{cmdText}</Text>
-            <Text color={tuiColors.dim}>{desc}</Text>
-            {subsText && <Text color={tuiColors.ghost}>{subsText}</Text>}
-          </Text>
-        );
-      })}
-    </Box>
-  );
-}
-
-/* ── Goals Content ───────────────────────────────────── */
-
-function GoalsContent({ goals, selectedIndex, scrollOffset = 0, height, width, showAddRow, agentNameMap, tasksByGoalMap }: {
-  goals: Goal[];
-  selectedIndex: number;
-  scrollOffset?: number;
-  height: number;
-  width: number;
-  showAddRow?: boolean;
-  agentNameMap?: Map<string, string>;
-  tasksByGoalMap?: Map<string, Task[]>;
-}) {
-  const addRowIndex = goals.length;
-
-  const visible = goals.slice(scrollOffset, scrollOffset + height);
-  const addRowVisible = showAddRow && addRowIndex >= scrollOffset && addRowIndex < scrollOffset + height;
-
-  return (
-    <Box flexDirection="column" height={height}>
-      {visible.map((goal, i) => (
-        <Box key={goal.id} paddingX={2}>
-          <GoalRow goal={goal} selected={i + scrollOffset === selectedIndex} width={width - 2} agentNameMap={agentNameMap} tasksByGoal={tasksByGoalMap?.get(goal.id)} />
-        </Box>
-      ))}
-      {addRowVisible && (
-        <Box key="__add__" paddingX={2}>
-          <Text color={selectedIndex === addRowIndex ? tuiColors.amber : tuiColors.ghost}>
-            {selectedIndex === addRowIndex ? '  \u25B8 ' : '    '}
-            <Text color={selectedIndex === addRowIndex ? tuiColors.amber : tuiColors.dim}>+ add goal...</Text>
-          </Text>
-        </Box>
-      )}
-    </Box>
-  );
-}
-
-/* ── Goal Detail Panel ──────────────────────────────── */
-
-function GoalDetailPanel({ goal, height, width, agentNameMap, tasks, progressReport, scrollOffset = 0, onClampScroll }: {
-  goal: Goal;
-  height: number;
-  width: number;
-  agentNameMap?: Map<string, string>;
-  tasks?: Task[];
-  progressReport?: string;
-  scrollOffset?: number;
-  onClampScroll?: (v: number) => void;
-}) {
-  const palette = useTuiPalette();
-  const col1Width = 24;
-
-  // Build virtual lines — memoized to avoid JSX rebuild on scroll
-  type VLine = { key: string; node: React.ReactNode };
-  const allLines = React.useMemo<VLine[]>(() => {
-    const taskList = tasks ?? [];
-    const assigneeName = goal.assignee ? (agentNameMap?.get(goal.assignee) ?? goal.assignee) : '\u2014';
-    // Effective text width: panel width minus paddingX(2*2) minus indent(2)
-    const textWidth = Math.max(20, width - 6);
-    /** Split a long line into chunks that fit within maxW columns. */
-    const wrapLine = (line: string, maxW: number): string[] => {
-      if (line.length <= maxW) return [line];
-      const wrapped: string[] = [];
-      for (let i = 0; i < line.length; i += maxW) {
-        wrapped.push(line.slice(i, i + maxW));
-      }
-      return wrapped;
-    };
-    const progressLines = capText(progressReport)
-      ?.split('\n').flatMap((l) => wrapLine(l, textWidth)) ?? [];
-    const descLines = capText(goal.description)
-      ?.split('\n').flatMap((l) => wrapLine(l, textWidth)) ?? [];
-    const statusColor = getGoalStatusColor(goal.status);
-
-    // Task status summary counts
-    const statusCounts = new Map<string, number>();
-    for (const t of taskList) {
-      statusCounts.set(t.status, (statusCounts.get(t.status) ?? 0) + 1);
-    }
-
-    const lines: VLine[] = [];
-
-    // Row 1: status + assignee
-    lines.push({ key: 'row-status', node: (
-      <Box>
-        <Box width={col1Width}>
-          <Text color={tuiColors.dim}>  status    </Text>
-          <Text color={statusColor} bold>{goal.status}</Text>
-        </Box>
-        <Box>
-          <Text color={tuiColors.dim}>  assignee  </Text>
-          <Text color={goal.assignee ? tuiColors.green : tuiColors.dim}>{assigneeName}</Text>
-        </Box>
-      </Box>
-    ) });
-
-    // Row 2: id + created
-    lines.push({ key: 'row-id', node: (
-      <Box>
-        <Box width={col1Width}>
-          <Text color={tuiColors.dim}>  id        </Text>
-          <Text color={tuiColors.dim}>{goal.id}</Text>
-        </Box>
-        <Box>
-          <Text color={tuiColors.dim}>  created   </Text>
-          <Text>{goal.created_at.slice(0, 10)}</Text>
-        </Box>
-      </Box>
-    ) });
-
-    // Row 3: updated (only if different from created)
-    if (goal.updated_at && goal.updated_at !== goal.created_at) {
-      lines.push({ key: 'row-updated', node: (
-        <Box>
-          <Box width={col1Width}>
-            <Text color={tuiColors.dim}>{'  '}          </Text>
-          </Box>
-          <Box>
-            <Text color={tuiColors.dim}>  Updated   </Text>
-            <Text>{goal.updated_at.slice(0, 10)}</Text>
-          </Box>
-        </Box>
-      ) });
-    }
-
-    // Task summary counts
-    if (taskList.length > 0) {
-      const parts: string[] = [];
-      for (const [status, count] of statusCounts) {
-        parts.push(`${count} ${status}`);
-      }
-      lines.push({ key: 'row-tasks-summary', node: (
-        <Box>
-          <Box width={col1Width}>
-            <Text color={tuiColors.dim}>  tasks     </Text>
-            <Text color={tuiColors.cyan}>{taskList.length}</Text>
-          </Box>
-          <Box>
-            <Text color={tuiColors.dim}>  </Text>
-            <Text color={tuiColors.dim}>{parts.join(' \u00B7 ')}</Text>
-          </Box>
-        </Box>
-      ) });
-    }
-
-    // Description section
-    if (descLines.length > 0) {
-      lines.push({ key: 'desc-gap', node: <Text>{' '}</Text> });
-      for (let i = 0; i < descLines.length; i++) {
-        lines.push({ key: `desc-${i}`, node: (
-          <Text color={tuiColors.silver} wrap="truncate">{'  '}{descLines[i]}</Text>
-        ) });
-      }
-    } else {
-      lines.push({ key: 'desc-gap', node: <Text>{' '}</Text> });
-      lines.push({ key: 'desc-empty', node: <Text color={tuiColors.dim}>  No description.</Text> });
-    }
-
-    // Progress report section
-    if (progressLines.length > 0) {
-      lines.push({ key: 'prog-gap', node: <Text>{' '}</Text> });
-      lines.push({ key: 'prog-div', node: <SectionDivider label="progress" width={width} /> });
-      for (let i = 0; i < progressLines.length; i++) {
-        lines.push({ key: `prog-${i}`, node: (
-          <Text color={tuiColors.white} wrap="truncate">{'  '}{progressLines[i]}</Text>
-        ) });
-      }
-    }
-
-    // Tasks section with divider
-    if (taskList.length > 0) {
-      lines.push({ key: 'tasks-gap', node: <Text>{' '}</Text> });
-      lines.push({ key: 'tasks-div', node: <SectionDivider label={`tasks (${taskList.length})`} width={width} /> });
-      for (const t of taskList) {
-        const sc = getTaskStatusColor(t.status);
-        lines.push({ key: `task-${t.id}`, node: (
-          <Text color={tuiColors.silver} wrap="truncate">
-            {'  '}<Text color={sc}>{t.status.padEnd(12)}</Text>
-            {t.title.slice(0, Math.max(10, width - 22))}
-          </Text>
-        ) });
-      }
-    }
-
-    return lines;
-  }, [goal, tasks, progressReport, width, agentNameMap, palette]);
-
-  // Clamp scroll offset
-  const maxScroll = Math.max(0, allLines.length - height);
-  const clamped = Math.min(scrollOffset, maxScroll);
-  React.useEffect(() => {
-    if (onClampScroll && clamped !== scrollOffset) {
-      onClampScroll(clamped);
-    }
-  }, [clamped, scrollOffset, onClampScroll]);
-
-  const showScrollHint = allLines.length > height && clamped < maxScroll;
-  const visibleCount = showScrollHint ? height - 1 : height;
-  const visible = allLines.slice(clamped, clamped + visibleCount);
-
-  return (
-    <Box flexDirection="column" height={height} paddingX={2}>
-      {visible.map((line) => (
-        <Box key={line.key}>{line.node}</Box>
-      ))}
-      {showScrollHint && (
-        <Text color={tuiColors.ghost}>
-          {'  '}{'\u2193'} {allLines.length - clamped - visibleCount} more {'\u2014'} {'\u2191'}{'\u2193'} to scroll
-        </Text>
-      )}
-    </Box>
-  );
-}
-
-/* ── Tasks Content ───────────────────────────────────── */
-
-function TasksContent({ tasks, selectedIndex, scrollOffset = 0, height, width, showAddRow, agentNameMap, hiddenCount = 0, goalMap, groupByGoal = false }: {
-  tasks: Task[];
-  selectedIndex: number;
-  scrollOffset?: number;
-  height: number;
-  width: number;
-  showAddRow?: boolean;
-  agentNameMap?: Map<string, string>;
-  hiddenCount?: number;
-  goalMap?: Map<string, Goal>;
-  groupByGoal?: boolean;
-}) {
-  const hasShowAll = hiddenCount > 0;
-  // Virtual indices: tasks[0..n-1], show-all row (optional), add row (optional)
-  // Section headers are visual-only and don't consume selection indices (same pattern as AgentsContent)
-  const showAllIndex = hasShowAll ? tasks.length : -1;
-  const addRowIndex = tasks.length + (hasShowAll ? 1 : 0);
-
-  const visible = tasks.slice(scrollOffset, scrollOffset + height);
-  const showAllVisible = hasShowAll && showAllIndex >= scrollOffset && showAllIndex < scrollOffset + height;
-  const addRowVisible = showAddRow && addRowIndex >= scrollOffset && addRowIndex < scrollOffset + height;
-
-  // Pre-compute per-goal task counts for section headers
-  const goalTaskCounts = useMemo(() => {
-    if (!groupByGoal || !goalMap || goalMap.size === 0) return null;
-    const counts = new Map<string, { total: number; done: number }>();
-    for (const t of tasks) {
-      if (t.goalId && goalMap.has(t.goalId)) {
-        const c = counts.get(t.goalId) ?? { total: 0, done: 0 };
-        c.total++;
-        if (t.status === 'done') c.done++;
-        counts.set(t.goalId, c);
-      }
-    }
-    return counts;
-  }, [tasks, groupByGoal, goalMap]);
-
-  // Compute ungrouped count for the ungrouped section header
-  const ungroupedCount = groupByGoal && goalMap
-    ? tasks.filter((t) => !t.goalId || !goalMap.has(t.goalId)).length
-    : 0;
-
-  // Build display rows — insert goal section headers on goal transitions (visual only, like AgentsContent)
-  const isGrouped = groupByGoal && goalMap && goalMap.size > 0 && goalTaskCounts && goalTaskCounts.size > 0;
-  const rows: React.ReactNode[] = [];
-
-  // Track previous goalId to insert headers at group boundaries
-  let prevGoalId: string | undefined | null = scrollOffset > 0
-    ? (tasks[scrollOffset - 1]?.goalId ?? null)
-    : undefined; // undefined = before first row
-
-  for (let i = 0; i < visible.length && rows.length < height; i++) {
-    const task = visible[i]!;
-    const goalId = task.goalId && goalMap?.has(task.goalId) ? task.goalId : null;
-
-    if (isGrouped) {
-      // Insert goal section header when entering a new goal group
-      if (goalId && goalId !== prevGoalId) {
-        const goal = goalMap!.get(goalId)!;
-        const c = goalTaskCounts!.get(goalId) ?? { total: 0, done: 0 };
-        rows.push(
-          <GoalSectionRow key={`gh_${goalId}`} goalTitle={goal.title} taskCount={c.total} doneCount={c.done} width={width} />,
-        );
-        if (rows.length >= height) break;
-      }
-
-      // Insert ungrouped divider when transitioning from grouped to ungrouped tasks
-      if (!goalId && prevGoalId !== null && prevGoalId !== undefined) {
-        rows.push(
-          <UngroupedSectionRow key="__ungrouped__" taskCount={ungroupedCount} width={width} />,
-        );
-        if (rows.length >= height) break;
-      }
-    }
-    prevGoalId = goalId;
-
-    rows.push(
-      <Box key={task.id} paddingX={2}>
-        <TaskRow task={task} selected={i + scrollOffset === selectedIndex} width={width - 2} agentNameMap={agentNameMap} goalMap={goalMap} />
-      </Box>,
-    );
-  }
-
-  if (showAllVisible && rows.length < height) {
-    rows.push(
-      <Box key="__show_all__" paddingX={2}>
-        <Text color={selectedIndex === showAllIndex ? tuiColors.amber : tuiColors.ghost}>
-          {selectedIndex === showAllIndex ? '  \u25B8 ' : '    '}
-          <Text color={selectedIndex === showAllIndex ? tuiColors.amber : tuiColors.dim}>
-            {'\u25BC'} Show all ({hiddenCount} more) — press <Text bold color={tuiColors.gray}>S</Text>
-          </Text>
-        </Text>
-      </Box>,
-    );
-  }
-
-  if (addRowVisible && rows.length < height) {
-    rows.push(
-      <Box key="__add__" paddingX={2}>
-        <Text color={selectedIndex === addRowIndex ? tuiColors.amber : tuiColors.ghost}>
-          {selectedIndex === addRowIndex ? '  \u25B8 ' : '    '}
-          <Text color={selectedIndex === addRowIndex ? tuiColors.amber : tuiColors.dim}>+ add task...</Text>
-        </Text>
-      </Box>,
-    );
-  }
-
-  return (
-    <Box flexDirection="column" height={height}>
-      {rows}
-    </Box>
-  );
-}
-
-/* ── Agents Content ──────────────────────────────────── */
-
-function AgentsContent({ agents, selectedIndex, scrollOffset = 0, height, width, state, taskTitleMap, showAddRow, agentTeamMap, teamLeadSet, activeTeamCount }: {
-  agents: Agent[];
-  selectedIndex: number;
-  scrollOffset?: number;
-  height: number;
-  width: number;
-  state: OrchestratorState;
-  taskTitleMap: Map<string, string>;
-  showAddRow?: boolean;
-  agentTeamMap?: Map<string, string>;
-  teamLeadSet?: Set<string>;
-  activeTeamCount?: number;
-}) {
-  // Build running entry lookup by agent ID
-  const runningByAgent = new Map<string, typeof state.running[string]>();
-  for (const entry of Object.values(state.running)) {
-    runningByAgent.set(entry.agent_id, entry);
-  }
-
-  // Pre-compute team member counts for section headers
-  const teamMemberCounts = new Map<string, number>();
-  if (activeTeamCount && activeTeamCount > 0) {
-    for (const a of agents) {
-      const t = agentTeamMap?.get(a.id);
-      if (t) teamMemberCounts.set(t, (teamMemberCounts.get(t) ?? 0) + 1);
-    }
-  }
-
-  const addRowIndex = agents.length;
-  const visible = agents.slice(scrollOffset, scrollOffset + height);
-  const addRowVisible = showAddRow && addRowIndex >= scrollOffset && addRowIndex < scrollOffset + height;
-
-  // Build display rows — insert team section headers on team transitions
-  const hasTeams = activeTeamCount != null && activeTeamCount > 0;
-
-  // Pre-compute team → lead name map to avoid O(n) search per team in render loop
-  const teamLeadNameMap = new Map<string, string>();
-  if (hasTeams && teamLeadSet && agentTeamMap) {
-    for (const a of agents) {
-      if (teamLeadSet.has(a.id)) {
-        const t = agentTeamMap.get(a.id);
-        if (t) teamLeadNameMap.set(t, a.name);
-      }
-    }
-  }
-
-  // Pre-compute unassigned count outside the render loop
-  let teamMemberTotal = 0;
-  for (const c of teamMemberCounts.values()) teamMemberTotal += c;
-  const unassignedCount = agents.length - teamMemberTotal;
-
-  const rows: React.ReactNode[] = [];
-  // Initialize prevTeam from agent before scroll window to avoid duplicate headers mid-team
-  let prevTeam: string | undefined = scrollOffset > 0
-    ? agentTeamMap?.get(agents[scrollOffset - 1]?.id ?? '')
-    : undefined;
-
-  for (let i = 0; i < visible.length && rows.length < height; i++) {
-    const agent = visible[i]!;
-    const team = agentTeamMap?.get(agent.id);
-
-    // Insert team section header when entering a new team
-    if (hasTeams && team && team !== prevTeam) {
-      rows.push(
-        <TeamSectionRow
-          key={`ts-${team}`}
-          teamName={team}
-          memberCount={teamMemberCounts.get(team) ?? 0}
-          leadName={teamLeadNameMap.get(team)}
-          width={width}
-        />,
-      );
-      if (rows.length >= height) break;
-    }
-
-    // Insert unassigned divider when transitioning from team agents to unassigned
-    if (hasTeams && !team && prevTeam) {
-      rows.push(
-        <UnassignedSectionRow key="ts-unassigned" memberCount={unassignedCount} width={width} />,
-      );
-      if (rows.length >= height) break;
-    }
-    prevTeam = team;
-
-    rows.push(
-      <Box key={agent.id} paddingX={2}>
-        <AgentRow
-          agent={agent}
-          selected={i + scrollOffset === selectedIndex}
-          width={width - 2}
-          runningEntry={runningByAgent.get(agent.id)}
-          currentTaskTitle={agent.current_task ? taskTitleMap.get(agent.current_task) : undefined}
-          teamName={team}
-          isLead={teamLeadSet?.has(agent.id)}
-        />
-      </Box>,
-    );
-  }
-
-  if (addRowVisible && rows.length < height) {
-    rows.push(
-      <Box key="__add__" paddingX={2}>
-        <Text color={selectedIndex === addRowIndex ? tuiColors.amber : tuiColors.ghost}>
-          {selectedIndex === addRowIndex ? '  \u25B8 ' : '    '}
-          <Text color={selectedIndex === addRowIndex ? tuiColors.amber : tuiColors.dim}>+ add agent...</Text>
-        </Text>
-      </Box>,
-    );
-  }
-
-  return (
-    <Box flexDirection="column" height={height}>
-      {rows}
-    </Box>
-  );
-}
-
-/* ── Log Helpers ──────────────────────────────────────── */
-
-/** Hook: live clock that ticks every `interval` ms for relative timestamps */
-function useNow(interval = 5_000): number {
-  const [now, setNow] = useState(Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), interval);
-    return () => clearInterval(timer);
-  }, [interval]);
-  return now;
-}
-
-/** Format epoch ms as relative time string: "now", "3s", "1m", "5m", "1h", "3h" */
-function relativeTime(ts: number, now: number): string {
-  const diff = Math.max(0, now - ts);
-  if (diff < 3_000) return 'now';
-  if (diff < 60_000) return `${Math.floor(diff / 1000)}s`;
-  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)}m`;
-  return `${Math.floor(diff / 3_600_000)}h`;
-}
-
-
-
-/** Get background color for message type — only errors get a bg to keep the feed calm */
-function getMsgBg(msgType: MsgType): string | undefined {
-  switch (msgType) {
-    case 'error': return tuiColors.errorBg;
-    default: return undefined;
-  }
-}
-
-/** Get text color for message type, falling back to the provided color. */
-function getMsgTextColor(msgType: MsgType, fallback: string): string {
-  switch (msgType) {
-    case 'output': return tuiColors.white;
-    case 'tool': return tuiColors.dim;
-    case 'result': return tuiColors.dim;
-    case 'file': return tuiColors.gray;
-    case 'error': return tuiColors.red;
-    case 'lifecycle': return tuiColors.dim;
-    case 'system': return tuiColors.dim;
-    default: return fallback;
-  }
-}
-
-/* ── Logs Content ────────────────────────────────────── */
-
-function LogsContent({ messages, height, agents, logAgentFilter, logTypeFilter, selectedIndex, scrollOffset, agentNameMap, agentColorMap, agentMsgCounts, taskTitleMap, width }: {
-  messages: StatusMessage[];
-  height: number;
-  agents: Agent[];
-  logAgentFilter: Set<string>;
-  logTypeFilter: Set<MsgType>;
-  selectedIndex: number; // -1 = tail mode
-  scrollOffset: number;
-  agentNameMap: Map<string, string>;
-  agentColorMap: Map<string, string>;
-  agentMsgCounts: Map<string, number>;
-  taskTitleMap: Map<string, string>;
-  width: number;
-}) {
-  const now = useNow();
-
-  // Filter messages by agent and type
-  const filteredMessages = useMemo(() => {
-    return messages.filter((m) => {
-      if (logAgentFilter.size > 0 && m.agentId && !logAgentFilter.has(m.agentId)) return false;
-      const mt = (m.msgType ?? 'info') as MsgType;
-      return logTypeFilter.has(mt);
-    });
-  }, [messages, logAgentFilter, logTypeFilter]);
-
-  // Count messages per type (for filter badges)
-  const typeCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const m of messages) {
-      const mt = m.msgType ?? 'info';
-      counts[mt] = (counts[mt] ?? 0) + 1;
-    }
-    return counts;
-  }, [messages]);
-
-  const typeFilterLabel = logTypeFilter.size >= 8 ? 'all'
-    : logTypeFilter.size === 1 && logTypeFilter.has('output') ? 'text'
-    : logTypeFilter.size === 1 && logTypeFilter.has('error') ? 'errors'
-    : logTypeFilter.has('tool') && !logTypeFilter.has('output') ? 'tools'
-    : logTypeFilter.has('lifecycle') && !logTypeFilter.has('output') ? 'events'
-    : `${logTypeFilter.size} types`;
-
-  const hasAgentFilter = logAgentFilter.size > 0;
-
-  const viewH = height - 2; // -2 for status bar + agent chips
-  const visible = selectedIndex === -1
-    ? filteredMessages.slice(-viewH)
-    : filteredMessages.slice(scrollOffset, scrollOffset + viewH);
-
-  const highlightIdx = selectedIndex === -1 ? -1 : selectedIndex - scrollOffset;
-
-  const agentColW = Math.min(10, Math.max(6, ...agents.map((a) => a.name.length)));
-  const prefixW = 11 + agentColW; // border(1)+sel(1)+ts(5)+agent(agentColW+1)+icon(3)
-
-  // Detect session boundaries: gap > 30s between same-agent messages
-  const isSessionStart = (i: number): boolean => {
-    if (i === 0) return true;
-    const curr = visible[i]!;
-    const prev = visible[i - 1]!;
-    if (curr.agentId !== prev.agentId) return true;
-    if (!curr.agentId) return false;
-    return (curr.ts - prev.ts) > 30_000;
-  };
-
-  // Compact agent names to fit width — truncate if too many agents
-  const maxAgentChipW = Math.max(4, Math.floor((width - 20) / Math.max(1, agents.length)) - 1);
-  const agentChipLen = Math.min(maxAgentChipW, 10);
-
-  return (
-    <Box flexDirection="column" paddingX={1}>
-      {/* ── Line 1: Status — mode + events + filter + commands ── */}
-      <Box gap={0} justifyContent="space-between" width={width}>
-        <Box gap={0}>
-          {selectedIndex === -1 ? (
-            <Box gap={0}>
-              <Text backgroundColor={tuiColors.successBg} color={tuiColors.green}>{' '}</Text>
-              <Text backgroundColor={tuiColors.successBg} color={tuiColors.green}><Spinner color={tuiColors.green} /></Text>
-              <Text backgroundColor={tuiColors.successBg} color={tuiColors.green}>{' LIVE '}</Text>
-            </Box>
-          ) : (
-            <Text backgroundColor={tuiColors.warnBg} color={tuiColors.amber}>
-              {' \u2191\u2193 '}{selectedIndex + 1}/{filteredMessages.length}{' '}
-            </Text>
-          )}
-          <Text color={tuiColors.dim}> {filteredMessages.length} events</Text>
-          {typeFilterLabel !== 'all' && (
-            <Text color={tuiColors.amber}> f:{typeFilterLabel}</Text>
-          )}
-          {hasAgentFilter && (
-            <Text color={tuiColors.cyan}> {logAgentFilter.size}/{agents.length} agents</Text>
-          )}
-        </Box>
-        <Box gap={0}>
-          <Text color={tuiColors.amber} bold>a</Text><Text color={tuiColors.dim}> filter </Text>
-          <Text color={tuiColors.amber} bold>f</Text><Text color={tuiColors.dim}> type </Text>
-          <Text color={tuiColors.amber} bold>F</Text><Text color={tuiColors.dim}> cycle</Text>
-        </Box>
-      </Box>
-
-      {/* ── Line 2: Agent chips — full names, spaced ── */}
-      <Box gap={0}>
-        {agents.map((a) => {
-          const ac = agentColorMap.get(a.id) ?? tuiColors.green;
-          const active = logAgentFilter.size === 0 || logAgentFilter.has(a.id);
-          const name = a.name.length > agentChipLen ? a.name.slice(0, agentChipLen - 1) + '\u2026' : a.name;
-          return (
-            <Text key={a.id} color={active ? ac : tuiColors.ghost} bold={active}>
-              {' '}{name}
-            </Text>
-          );
-        })}
-      </Box>
-
-      {/* ── Messages ── */}
-      {visible.length === 0 ? (
-        <Box flexDirection="column" paddingX={2} paddingTop={1}>
-          <Text color={tuiColors.dim}>
-            {messages.length === 0
-              ? '    ╭──────────────────────────╮'
-              : 'No events for current filter.'}
-          </Text>
-          {messages.length === 0 && (
-            <>
-              <Text color={tuiColors.dim}>{'    │                          │'}</Text>
-              <Text color={tuiColors.dim}>{'    │  '}<Text color={tuiColors.ghost}>◇</Text><Text color={tuiColors.gray}> Waiting for activity  </Text>{'│'}</Text>
-              <Text color={tuiColors.dim}>{'    │  '}<Text color={tuiColors.ghost}>│</Text><Text color={tuiColors.dim}>  Run tasks or start   </Text>{'│'}</Text>
-              <Text color={tuiColors.dim}>{'    │  '}<Text color={tuiColors.ghost}>│</Text><Text color={tuiColors.dim}>  the orchestrator     </Text>{'│'}</Text>
-              <Text color={tuiColors.dim}>{'    │  '}<Text color={tuiColors.ghost}>◇</Text><Text color={tuiColors.dim}>                      </Text>{'│'}</Text>
-              <Text color={tuiColors.dim}>{'    ╰──────────────────────────╯'}</Text>
-            </>
-          )}
-        </Box>
-      ) : (
-        visible.map((msg, i) => {
-          const isSelected = i === highlightIdx;
-          const msgType = msg.msgType ?? 'info';
-          const icon = MSG_ICONS[msgType] ?? '│';
-          const agentName = msg.agentId ? (agentNameMap.get(msg.agentId) ?? msg.agentId.slice(0, 8)) : undefined;
-          const agentColor = msg.agentId ? agentColorMap.get(msg.agentId!) : undefined;
-
-          // Session and continuation detection
-          const sessionStart = isSessionStart(i);
-          const prevMsg = i > 0 ? visible[i - 1] : undefined;
-          const isContinuation = prevMsg?.agentId === msg.agentId && !!msg.agentId;
-          const showAgentBadge = !isContinuation && !!agentName;
-          const showConnector = isContinuation && !!agentName;
-
-          const textColor = getMsgTextColor(msgType, msg.color);
-
-          // Background highlight for errors and selected items
-          const rowBg = isSelected ? tuiColors.infoBg : (msgType === 'error' ? tuiColors.errorBg : undefined);
-
-          // Task context
-          const taskTitle = msg.taskId ? taskTitleMap.get(msg.taskId) : undefined;
-
-          // Relative timestamp
-          const relTs = relativeTime(msg.ts, now);
-
-          // Calculate available text width for manual truncation
-          const badgeLabel = taskTitle && width > 80 ? `#${taskTitle.slice(0, 20)}` : '';
-          const badgeW = badgeLabel ? badgeLabel.length + 3 : 0; // space + ` #title `
-          const textW = Math.max(10, (width - 2) - prefixW - badgeW);
-          const displayText = capLine(msg.text, textW);
-
-          return (
-            <Box key={i} backgroundColor={rowBg}>
-              {/* Left border — agent color accent for sessions */}
-              <Text color={agentColor ?? tuiColors.ghost}>
-                {sessionStart && showAgentBadge ? '┌' : showConnector ? '│' : ' '}
-              </Text>
-
-              {/* Selection indicator */}
-              <Text color={isSelected ? tuiColors.amber : undefined}>
-                {isSelected ? '▸' : ' '}
-              </Text>
-
-              {/* Relative timestamp */}
-              <Box width={5}>
-                <Text color={relTs === 'now' ? tuiColors.green : isSelected ? tuiColors.silver : tuiColors.ghost}>
-                  {relTs.padStart(4)}
-                </Text>
-              </Box>
-
-              {/* Agent badge or continuation line */}
-              <Box width={agentColW + 1}>
-                {showAgentBadge ? (
-                  <Text color={agentColor} bold>
-                    {' '}{agentName!.slice(0, agentColW).padEnd(agentColW)}
-                  </Text>
-                ) : showConnector ? (
-                  <Text color={agentColor ?? tuiColors.ghost}>
-                    {' '}{'·'.padEnd(agentColW)}
-                  </Text>
-                ) : (
-                  <Text color={tuiColors.ghost}>
-                    {' '}{' '.padEnd(agentColW)}
-                  </Text>
-                )}
-              </Box>
-
-              {/* Type icon */}
-              <Text color={msgType === 'error' ? tuiColors.red : agentColor ?? tuiColors.dim}>
-                {' '}{icon}{' '}
-              </Text>
-
-              {/* Message text (manually truncated to fit) */}
-              <Text
-                color={isSelected ? tuiColors.white : textColor}
-                bold={isSelected || msgType === 'lifecycle'}
-              >
-                {displayText}
-              </Text>
-
-              {/* Task context badge */}
-              {badgeLabel && (
-                <Text color={tuiColors.ghost}>
-                  {' '}
-                  <Text color={tuiColors.dim} backgroundColor={tuiColors.void}>{` ${badgeLabel} `}</Text>
-                </Text>
-              )}
-            </Box>
-          );
-        })
-      )}
-    </Box>
-  );
-}
-
-/* ── Activity Feed ────────────────────────────────────── */
-
-function ActivityFeed({ messages, height, width, agents, agentNameMap, agentColorMap }: {
-  messages: StatusMessage[];
-  height: number;
-  width: number;
-  agents: Agent[];
-  agentNameMap: Map<string, string>;
-  agentColorMap: Map<string, string>;
-}) {
-  const now = useNow();
-
-  const visible = messages.slice(-height);
-  // Available text width: total - paddingX(2) - border(1) - ts(5) - agent(9) - icon(2)
-  const textW = Math.max(10, width - 2 - 17);
-  // Pad with empty rows so the component always renders exactly `height` rows
-  const padRows = Math.max(0, height - visible.length);
-
-  // Pre-compute agent group index for zebra striping
-  let groupIdx = 0;
-  const groupIndices: number[] = [];
-  for (let j = 0; j < visible.length; j++) {
-    if (j > 0 && visible[j]!.agentId !== visible[j - 1]!.agentId) groupIdx++;
-    groupIndices.push(groupIdx);
-  }
-
-  return (
-    <Box flexDirection="column" paddingX={1}>
-      {padRows > 0 && <Box height={padRows} />}
-      {visible.map((msg, i) => {
-        const agentName = msg.agentId ? (agentNameMap.get(msg.agentId) ?? msg.agentId.slice(0, 8)) : undefined;
-        const agentColor = msg.agentId ? agentColorMap.get(msg.agentId!) : undefined;
-        const msgType = msg.msgType ?? 'info';
-        const icon = MSG_ICONS[msgType] ?? '│';
-
-        const textColor = getMsgTextColor(msgType, msg.color);
-
-        // Continuation: same agent as previous
-        const prevMsg = i > 0 ? visible[i - 1] : undefined;
-        const isContinuation = prevMsg?.agentId === msg.agentId && !!msg.agentId;
-
-        // Subtle zebra: odd groups get barely-visible tint, errors override
-        const isOddGroup = (groupIndices[i]! & 1) === 1;
-        const rowBg = getMsgBg(msgType) ?? (isOddGroup ? tuiColors.alternatingRowBg : undefined);
-
-        const relTs = relativeTime(msg.ts, now);
-        const displayText = capLine(msg.text, textW);
-
-        return (
-          <Box key={i} backgroundColor={rowBg}>
-            {/* Left border accent — colored stripe per agent */}
-            <Text color={agentColor ?? tuiColors.ghost}>
-              {!isContinuation && agentName ? '▍' : isContinuation ? '▏' : ' '}
-            </Text>
-            {/* Relative timestamp — dimmed on continuation */}
-            <Box width={5}>
-              <Text color={isContinuation ? tuiColors.ghost : relTs === 'now' ? tuiColors.green : tuiColors.dim}>
-                {isContinuation ? '    ' : relTs.padStart(4)}
-              </Text>
-            </Box>
-            <Box width={9}>
-              {agentName && !isContinuation ? (
-                <Text color={agentColor} bold>{' '}{agentName.slice(0, 8)}</Text>
-              ) : (
-                <Text color={tuiColors.ghost}>{AGENT_INDENT}</Text>
-              )}
-            </Box>
-            <Text color={msgType === 'error' ? tuiColors.red : isContinuation ? tuiColors.ghost : agentColor ?? tuiColors.dim}>{icon} </Text>
-            <Text color={textColor}>{displayText}</Text>
+          <Box key={s.cmd} width={width} height={1} justifyContent="space-between" backgroundColor={active ? tuiColors.amber : undefined}>
+            <Box flexShrink={0}><Text bold={active} color={color ?? tuiColors.white}>{active ? '▸ ' : '  '}{s.cmd}</Text></Box>
+            <Text wrap="truncate" color={color ?? tuiColors.silver}> {s.desc}</Text>
           </Box>
         );
       })}
@@ -3661,383 +2655,6 @@ function ActivityFeed({ messages, height, width, agents, agentNameMap, agentColo
   );
 }
 
-/* ── Log Detail Panel ────────────────────────────────── */
-
-function LogDetailPanel({ message, height, width, agents, agentNameMap, agentColorMap, taskTitleMap }: {
-  message: StatusMessage;
-  height: number;
-  width: number;
-  agents: Agent[];
-  agentNameMap: Map<string, string>;
-  agentColorMap: Map<string, string>;
-  taskTitleMap: Map<string, string>;
-}) {
-  const content = message.detail ?? message.text;
-  const msgType = message.msgType ?? 'info';
-  const agentName = message.agentId ? (agentNameMap.get(message.agentId) ?? message.agentId.slice(0, 8)) : undefined;
-  const agentColor = message.agentId ? agentColorMap.get(message.agentId!) : tuiColors.dim;
-  const taskTitle = message.taskId ? taskTitleMap.get(message.taskId) : undefined;
-
-  // Try to pretty-print JSON
-  let display: string;
-  let isJson = false;
-  try {
-    const parsed = JSON.parse(content);
-    display = JSON.stringify(parsed, null, 2);
-    isJson = true;
-  } catch {
-    display = content;
-  }
-  const maxW = Math.max(4, width - 6);
-  const bodyHeight = Math.max(1, height - 4); // reserve space for header
-  const lines = display.split('\n').slice(0, bodyHeight);
-
-  return (
-    <Box flexDirection="column" paddingX={1}>
-      {/* Header with metadata badges */}
-      <Box>
-        <Text color={tuiColors.ghost}>╭{lightRule(maxW + 2)}╮</Text>
-      </Box>
-      <Box>
-        <Text color={tuiColors.ghost}>│ </Text>
-        <Text color={tuiColors.dim}>{message.time}</Text>
-        <Text color={tuiColors.ghost}> │ </Text>
-        {agentName && <Text color={agentColor} bold>{agentName}</Text>}
-        {agentName && <Text color={tuiColors.ghost}> │ </Text>}
-        <Text color={MSG_ICONS[msgType] ? (msgType === 'error' ? tuiColors.red : tuiColors.dim) : tuiColors.dim}>
-          {MSG_ICONS[msgType] ?? '│'} {msgType}
-        </Text>
-        {taskTitle && (
-          <>
-            <Text color={tuiColors.ghost}> │ </Text>
-            <Text color={tuiColors.dim}>#{taskTitle.slice(0, 30)}</Text>
-          </>
-        )}
-      </Box>
-      <Box>
-        <Text color={tuiColors.ghost}>│ </Text>
-        <Text color={message.color} bold wrap="truncate">{message.text.slice(0, maxW)}</Text>
-      </Box>
-      <Box>
-        <Text color={tuiColors.ghost}>├{lightRule(maxW + 2)}┤</Text>
-      </Box>
-
-      {/* Body content with line numbers for JSON */}
-      {lines.map((line, i) => (
-        <Box key={i}>
-          <Text color={tuiColors.ghost}>│ </Text>
-          {isJson && (
-            <Text color={tuiColors.ghost}>{String(i + 1).padStart(3)} </Text>
-          )}
-          <Text
-            wrap="truncate"
-            color={
-              isJson && line.includes('"') ? tuiColors.cyan
-                : isJson && /^\s*[}\]]/.test(line) ? tuiColors.ghost
-                : line.startsWith('error') || line.startsWith('Error') ? tuiColors.red
-                : tuiColors.silver
-            }
-          >
-            {line.slice(0, isJson ? maxW - 4 : maxW)}
-          </Text>
-        </Box>
-      ))}
-
-      <Box>
-        <Text color={tuiColors.ghost}>╰{lightRule(maxW + 2)}╯</Text>
-      </Box>
-    </Box>
-  );
-}
-
-/* ── Section Labels ───────────────────────────────────── */
-
-function SectionLabel({ label, width, suffix, suffixLen = 0 }: { label: string; width: number; suffix?: React.ReactNode; suffixLen?: number }) {
-  // Chip-style section label: ━━━━[ LABEL ]━━ suffix ━━━━━━━━━━━━
-  const chipText = ` ${label} `;
-  const leftRuleLen = 3;
-  const usedLen = leftRuleLen + chipText.length + 2;
-  if (!suffix) {
-    const rightRuleLen = Math.max(0, width - usedLen);
-    return (
-      <Box paddingX={1}>
-        <Text color={tuiColors.ghost}>{heavyRule(leftRuleLen)}</Text>
-        <Text backgroundColor={tuiColors.neutralBg} color={tuiColors.dim} bold>{chipText}</Text>
-        <Text color={tuiColors.ghost}>{heavyRule(rightRuleLen)}</Text>
-      </Box>
-    );
-  }
-  const gapLen = 2;
-  const trailLen = Math.max(0, width - usedLen - gapLen - suffixLen);
-  return (
-    <Box paddingX={1}>
-      <Text color={tuiColors.ghost}>{heavyRule(leftRuleLen)}</Text>
-      <Text backgroundColor={tuiColors.neutralBg} color={tuiColors.dim} bold>{chipText}</Text>
-      <Text color={tuiColors.ghost}>{heavyRule(gapLen)}</Text>
-      {suffix}
-      <Text color={tuiColors.ghost}>{heavyRule(trailLen)}</Text>
-    </Box>
-  );
-}
-
-function DetailSectionLabel({ task, width, resizeHint }: { task: Task; width: number; resizeHint?: string }) {
-  const chipText = ' DETAIL ';
-  const hint = resizeHint ? ` ${resizeHint} ` : '';
-  const maxTitleLen = width - chipText.length - hint.length - 10;
-  const titleTrunc = task.title.length > maxTitleLen
-    ? task.title.slice(0, maxTitleLen - 3) + '...'
-    : task.title;
-  const rightRuleLen = Math.max(0, width - 3 - chipText.length - titleTrunc.length - hint.length - 4);
-  return (
-    <Box paddingX={1}>
-      <Text color={tuiColors.ghost}>{heavyRule(3)}</Text>
-      <Text backgroundColor={tuiColors.accentBg} color={tuiColors.amber} bold>{chipText}</Text>
-      <Text color={tuiColors.ghost}>{HEAVY_RULE} </Text>
-      <Text color={tuiColors.white} bold>{titleTrunc}</Text>
-      <Text color={tuiColors.ghost}> {heavyRule(Math.max(0, rightRuleLen))}</Text>
-      {hint ? <Text color={tuiColors.dim}>{hint}</Text> : null}
-    </Box>
-  );
-}
-
-function AgentDetailSectionLabel({ agent, width, resizeHint }: { agent: Agent; width: number; resizeHint?: string }) {
-  const chipText = ' AGENT ';
-  const hint = resizeHint ? ` ${resizeHint} ` : '';
-  const maxNameLen = width - chipText.length - hint.length - 10;
-  const nameTrunc = agent.name.length > maxNameLen
-    ? agent.name.slice(0, maxNameLen - 3) + '...'
-    : agent.name;
-  const rightRuleLen = Math.max(0, width - 3 - chipText.length - nameTrunc.length - hint.length - 4);
-  return (
-    <Box paddingX={1}>
-      <Text color={tuiColors.ghost}>{heavyRule(3)}</Text>
-      <Text backgroundColor={tuiColors.successBg} color={tuiColors.green} bold>{chipText}</Text>
-      <Text color={tuiColors.ghost}>{HEAVY_RULE} </Text>
-      <Text color={tuiColors.green} bold>{nameTrunc}</Text>
-      <Text color={tuiColors.ghost}> {heavyRule(Math.max(0, rightRuleLen))}</Text>
-      {hint ? <Text color={tuiColors.dim}>{hint}</Text> : null}
-    </Box>
-  );
-}
-
-/* ── Agent Detail Panel ──────────────────────────────── */
-
-function AgentDetailPanel({ agent, height, state, taskTitleMap, teamName }: {
-  agent: Agent;
-  height: number;
-  state: OrchestratorState;
-  taskTitleMap: Map<string, string>;
-  teamName?: string;
-}) {
-  const statusColor = getAgentStatusDetailColor(agent.status);
-  const runningEntry = Object.values(state.running).find((e) => e.agent_id === agent.id);
-  const taskTitle = agent.current_task ? taskTitleMap.get(agent.current_task) : undefined;
-  const isShell = agent.adapter === 'shell';
-
-  const col1Width = 24;
-
-  return (
-    <Box flexDirection="column" paddingX={2}>
-      {/* Row 1: status + adapter */}
-      <Box>
-        <Box width={col1Width}>
-          <Text color={tuiColors.dim}>  status   </Text>
-          <Text color={statusColor}>{agent.status}</Text>
-        </Box>
-        <Box>
-          <Text color={tuiColors.dim}>  adapter   </Text>
-          <Text color={tuiColors.cyan}>{agent.adapter}</Text>
-        </Box>
-      </Box>
-
-      {/* Row 2: model/task for AI agents; task/command for shell agents */}
-      <Box>
-        <Box width={col1Width}>
-          <Text color={tuiColors.dim}>{isShell ? '  task      ' : '  model     '}</Text>
-          <Text color={isShell && !taskTitle ? tuiColors.dim : undefined}>
-            {isShell ? (taskTitle ?? '\u2014') : (agent.config.model ?? '\u2014')}
-          </Text>
-        </Box>
-        <Box>
-          <Text color={tuiColors.dim}>{isShell ? '  command   ' : '  task      '}</Text>
-          <Text color={isShell ? tuiColors.cyan : taskTitle ? tuiColors.white : tuiColors.dim} wrap="truncate">
-            {isShell
-              ? (agent.config.command ?? '\u2014')
-              : (taskTitle ?? '\u2014')}
-          </Text>
-        </Box>
-      </Box>
-
-      {/* Row 3: stats + team */}
-      <Box>
-        <Box width={col1Width}>
-          <Text color={tuiColors.dim}>  runs      </Text>
-          <Text>{agent.stats.total_runs}</Text>
-          <Text color={tuiColors.dim}> (</Text>
-          <Text color={tuiColors.green}>{agent.stats.tasks_completed}</Text>
-          <Text color={tuiColors.dim}>/</Text>
-          <Text color={agent.stats.tasks_failed > 0 ? tuiColors.red : tuiColors.dim}>{agent.stats.tasks_failed}</Text>
-          <Text color={tuiColors.dim}>)</Text>
-        </Box>
-        <Box>
-          <Text color={tuiColors.dim}>  team      </Text>
-          <Text color={teamName ? tuiColors.amber : tuiColors.dim}>
-            {teamName ?? '\u2014'}
-          </Text>
-        </Box>
-      </Box>
-
-      {/* Row 4: autonomous mode */}
-      {agent.autonomous && (
-        <Box>
-          <Box width={col1Width}>
-            <Text color={tuiColors.dim}>  auto      </Text>
-            <Text color={tuiColors.cyan}>{LOOP} ON</Text>
-          </Box>
-        </Box>
-      )}
-
-      {/* Row 5: skills */}
-      {agent.config.skills && agent.config.skills.length > 0 && (
-        <Box>
-          <Text color={tuiColors.dim}>  skills    </Text>
-          <Text color={tuiColors.cyan} wrap="truncate">{capLine(agent.config.skills.join(', '), 500)}</Text>
-        </Box>
-      )}
-
-      {/* ErrorHintPanel — shown when agent has last_error */}
-      {agent.last_error && (() => {
-        const kind = agent.last_error!.kind as AdapterErrorKind;
-        const hint = ERROR_HINTS[kind];
-        const showRaw = !hint || kind === ('unknown' as AdapterErrorKind);
-        const ts = agent.last_error!.timestamp;
-        const relTime = ts ? formatDurationSince(ts) + ' ago' : '';
-        return (
-          <>
-            <Text> </Text>
-            <Box flexDirection="column" borderStyle="single" borderColor={tuiColors.red} paddingX={1}>
-              <Text color={tuiColors.red} bold>{'\u26A0'} Error</Text>
-              {hint && <Text color={tuiColors.white}>{hint.message}</Text>}
-              {hint && <Text color={tuiColors.cyan}>{hint.fix}</Text>}
-              {hint?.doctorHint && <Text color={tuiColors.yellow}>Diagnostics: orch doctor</Text>}
-              {showRaw && agent.last_error!.message && (
-                <Text color={tuiColors.dim}>{capLine(agent.last_error!.message, 120)}</Text>
-              )}
-              {relTime && <Text color={tuiColors.dim}>{relTime}</Text>}
-            </Box>
-          </>
-        );
-      })()}
-
-      {/* Blank separator */}
-      <Text> </Text>
-
-      {/* Role description — split into lines to fill available height */}
-      {agent.role ? agent.role.split('\n').slice(0, Math.max(1, height - (agent.last_error ? 10 : 4))).map((line, i) => (
-        <Text key={i} color={tuiColors.silver} wrap="truncate">{'  '}{capLine(line, 500)}</Text>
-      )) : (
-        <Text color={tuiColors.dim}>  No role description.</Text>
-      )}
-
-    </Box>
-  );
-}
-
-function getAgentStatusDetailColor(status: AgentStatus): string {
-  return {
-    idle: tuiColors.dim,
-    running: tuiColors.green,
-    error: tuiColors.red,
-    disabled: tuiColors.ghost,
-  }[status];
-}
-
-/* ── Input Panel ─────────────────────────────────────── */
-
-function InputSectionLabel({ mode, width }: { mode: InputMode; width: number }) {
-  const label = mode === 'command' ? 'COMMAND' : 'NEW TASK';
-  const chipText = ` ${label} `;
-  const rightRuleLen = Math.max(0, width - 3 - chipText.length - 2);
-  return (
-    <Box paddingX={1}>
-      <Text color={tuiColors.ghost}>{heavyRule(3)}</Text>
-      <Text backgroundColor={tuiColors.accentBg} color={tuiColors.amber} bold>{chipText}</Text>
-      <Text color={tuiColors.ghost}>{heavyRule(rightRuleLen)}</Text>
-    </Box>
-  );
-}
-
-function InputPanel({ mode, cursor, width }: { mode: InputMode; cursor: import('./text-cursor.js').Cursor; width: number }) {
-  const prefix = mode === 'command' ? '/ ' : '\u25B8 ';
-
-  return (
-    <Box paddingX={2}>
-      <UnifiedTextInput
-        cursor={cursor}
-        width={Math.max(10, width - 4)}
-        prefix={prefix}
-      />
-    </Box>
-  );
-}
-
-/* ── Stats Ribbons ───────────────────────────────────── */
-
-function TaskStatsRibbon({ tasks, totalTokens, width }: {
-  tasks: Task[];
-  totalTokens: number;
-  width: number;
-}) {
-  const groups: Array<{ statuses: TaskStatus[]; label: string; color: string; bold?: boolean }> = [
-    { statuses: ['in_progress'], label: 'running', color: tuiColors.green, bold: true },
-    { statuses: ['retrying'], label: 'retrying', color: tuiColors.yellow },
-    { statuses: ['review'], label: 'review', color: tuiColors.blue },
-    { statuses: ['todo'], label: 'todo', color: tuiColors.dim },
-    { statuses: ['done'], label: 'done', color: tuiColors.green },
-    { statuses: ['failed'], label: 'failed', color: tuiColors.red },
-  ];
-
-  const counts = groups
-    .map((g) => ({ ...g, count: tasks.filter((t) => g.statuses.includes(t.status)).length }))
-    .filter((g) => g.count > 0);
-
-  return <StatsRibbonBase counts={counts} emptyText="no tasks" tokenCount={totalTokens} width={width} />;
-}
-
-function AgentStatsRibbon({ agents, totalTokens, width }: {
-  agents: Agent[];
-  totalTokens: number;
-  width: number;
-}) {
-  const groups: Array<{ statuses: AgentStatus[]; label: string; color: string; bold?: boolean }> = [
-    { statuses: ['running'], label: 'running', color: tuiColors.green, bold: true },
-    { statuses: ['idle'], label: 'idle', color: tuiColors.dim },
-    { statuses: ['error'], label: 'error', color: tuiColors.red },
-    { statuses: ['disabled'], label: 'disabled', color: tuiColors.ghost },
-  ];
-
-  const counts = groups
-    .map((g) => ({ ...g, count: agents.filter((a) => (g.statuses as string[]).includes(a.status)).length }))
-    .filter((g) => g.count > 0);
-
-  return <StatsRibbonBase counts={counts} emptyText="no agents" tokenCount={totalTokens} width={width} />;
-}
-
-function LogsStatsRibbon({ eventCount, totalTokens, width }: {
-  eventCount: number;
-  totalTokens: number;
-  width: number;
-}) {
-  const counts = eventCount > 0
-    ? [{ label: 'events', color: tuiColors.dim, count: eventCount }]
-    : [];
-
-  return <StatsRibbonBase counts={counts} emptyText="no events" tokenCount={totalTokens} width={width} />;
-}
-
-/* ── Event Formatter (US-9.8) ─────────────────────────── */
-
-/** Format tool input into a concise hint (e.g. Read → file basename, Bash → command) */
 function formatToolInput(name: string, input: unknown): string {
   if (!input || typeof input !== 'object') return '';
   const inp = input as Record<string, unknown>;
@@ -4327,7 +2944,7 @@ function extractSummaryFromTruncated(raw: string): string {
 
 function formatEvent(
   event: OrchestratorEvent,
-  addMsg: (text: string, color: string, opts?: { agentId?: string; taskId?: string; detail?: string; msgType?: MsgType }) => void,
+  addMsg: (text: string, color: string, opts?: Omit<StatusMessage, 'text' | 'color' | 'time' | 'ts'>) => void,
   runIdToAgentId?: Map<string, string>,
   runIdToTaskId?: Map<string, string>,
 ): void {
@@ -4336,33 +2953,33 @@ function formatEvent(
   switch (event.type) {
     case 'agent:started':
       addMsg(`Started task`, tuiColors.green,
-        { agentId: event.agentId, taskId: event.taskId, msgType: 'lifecycle' });
+        { agentId: event.agentId, runId: event.runId, taskId: event.taskId, msgType: 'lifecycle' });
       break;
     case 'agent:output': {
       const { summary, detail } = formatAgentOutput(event.data);
       if (summary) {
         const cls = classifyAgentSummary(summary);
         addMsg(summary, cls.color,
-          { agentId: event.agentId, taskId: resolveTask(event.runId), detail, msgType: cls.msgType });
+          { agentId: event.agentId, runId: event.runId, taskId: resolveTask(event.runId), detail, msgType: cls.msgType });
       }
       break;
     }
     case 'agent:file_changed':
       addMsg(`${event.path}`, tuiColors.purple,
-        { agentId: event.agentId, taskId: resolveTask(event.runId), msgType: 'file' });
+        { agentId: event.agentId, runId: event.runId, taskId: resolveTask(event.runId), msgType: 'file' });
       break;
     case 'agent:completed':
       addMsg(
         event.success ? 'Completed successfully' : 'Failed',
         event.success ? tuiColors.green : tuiColors.red,
-        { agentId: event.agentId, taskId: resolveTask(event.runId), msgType: 'lifecycle' },
+        { agentId: event.agentId, runId: event.runId, taskId: resolveTask(event.runId), msgType: 'lifecycle' },
       );
       break;
     case 'agent:error':
       {
         const { summary, detail } = formatAgentError(event.error);
         addMsg(summary, tuiColors.red,
-          { agentId: event.agentId, taskId: resolveTask(event.runId), detail, msgType: 'error' });
+          { agentId: event.agentId, runId: event.runId, taskId: resolveTask(event.runId), detail, msgType: 'error' });
       }
       break;
     case 'task:status_changed':
@@ -4379,7 +2996,7 @@ function formatEvent(
       break;
     case 'run:retry':
       addMsg(`Retry #${event.attempt} (${Math.round(event.delay_ms / 1000)}s delay)`, tuiColors.yellow,
-        { agentId: runIdToAgentId?.get(event.runId), taskId: resolveTask(event.runId), msgType: 'lifecycle' });
+        { agentId: runIdToAgentId?.get(event.runId), runId: event.runId, taskId: resolveTask(event.runId), msgType: 'lifecycle' });
       break;
     case 'orchestrator:tick':
       if (event.running > 0 || event.queued > 0) {
@@ -4388,41 +3005,11 @@ function formatEvent(
       break;
     case 'orchestrator:stall_detected':
       addMsg(`Stall detected`, tuiColors.yellow,
-        { agentId: runIdToAgentId?.get(event.runId), taskId: resolveTask(event.runId), msgType: 'error' });
+        { agentId: runIdToAgentId?.get(event.runId), runId: event.runId, taskId: resolveTask(event.runId), msgType: 'error' });
       break;
     case 'task:cascade_failed':
       addMsg(`Cascade failed (dep: ${event.failedDependencyId})`, tuiColors.red,
         { taskId: event.taskId, detail: event.reason, msgType: 'error' });
       break;
   }
-}
-
-/* ── Stats Ribbons ───────────────────────────────────── */
-
-function StatsRibbonBase({ counts, emptyText, tokenCount, width }: {
-  counts: Array<{ label: string; color: string; count: number; bold?: boolean }>;
-  emptyText: string;
-  tokenCount: number;
-  width: number;
-}) {
-  const tokenText = tokenCount > 0 ? `${formatTokens(tokenCount)} tk` : '';
-  const statsContentLen = counts.reduce((a, c) => a + `${c.count} ${c.label}`.length + 2, 0);
-  const fillLen = Math.max(1, width - 6 - statsContentLen - tokenText.length - 4);
-
-  return (
-    <Box paddingX={1}>
-      <Text color={tuiColors.ghost}>{lightRule(2)} </Text>
-      {counts.map((c, i) => (
-        <React.Fragment key={c.label}>
-          {i > 0 && <Text>  </Text>}
-          <Text color={c.color} bold={c.bold}>{c.count}</Text>
-          <Text color={tuiColors.dim}> {c.label}</Text>
-        </React.Fragment>
-      ))}
-      {counts.length === 0 && <Text color={tuiColors.dim}>{emptyText}</Text>}
-      <Text color={tuiColors.ghost}> {lightRule(Math.max(0, fillLen))} </Text>
-      {tokenCount > 0 && <Text color={tuiColors.cyan}>{tokenText}</Text>}
-      <Text color={tuiColors.ghost}> {lightRule(2)}</Text>
-    </Box>
-  );
 }

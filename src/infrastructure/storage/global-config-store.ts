@@ -20,28 +20,33 @@ function globalConfigPath(): string {
 }
 
 export class GlobalConfigStore {
+  constructor(
+    private readonly file?: string,
+    private readonly defaults = DEFAULT_GLOBAL_CONFIG,
+  ) {}
+
   async read(): Promise<GlobalConfig> {
-    const data = await readYaml<Record<string, unknown>>(globalConfigPath());
-    if (!data) return { ...DEFAULT_GLOBAL_CONFIG, tui: { ...DEFAULT_GLOBAL_CONFIG.tui, notifications: { ...DEFAULT_GLOBAL_CONFIG.tui.notifications } } };
+    const data = await readYaml<Record<string, unknown>>(this.file ?? globalConfigPath());
+    if (!data) return structuredClone(this.defaults);
     const tui = data.tui as Record<string, unknown> | undefined;
     const notif = tui?.notifications as Record<string, unknown> | undefined;
     return {
       tui: {
         palette: isTuiPaletteName(tui?.palette)
           ? tui.palette
-          : DEFAULT_GLOBAL_CONFIG.tui.palette,
+          : this.defaults.tui.palette,
         activity_filter: tui?.activity_filter as GlobalConfig['tui']['activity_filter']
-          ?? DEFAULT_GLOBAL_CONFIG.tui.activity_filter,
+          ?? this.defaults.tui.activity_filter,
         notifications: {
-          toast: typeof notif?.toast === 'boolean' ? notif.toast : DEFAULT_GLOBAL_CONFIG.tui.notifications.toast,
-          bell: typeof notif?.bell === 'boolean' ? notif.bell : DEFAULT_GLOBAL_CONFIG.tui.notifications.bell,
+          toast: typeof notif?.toast === 'boolean' ? notif.toast : this.defaults.tui.notifications.toast,
+          bell: typeof notif?.bell === 'boolean' ? notif.bell : this.defaults.tui.notifications.bell,
         },
       },
     };
   }
 
   async write(config: GlobalConfig): Promise<void> {
-    const configPath = globalConfigPath();
+    const configPath = this.file ?? globalConfigPath();
     await mkdir(path.dirname(configPath), { recursive: true });
     await writeYaml(configPath, config as unknown as Record<string, unknown>);
   }

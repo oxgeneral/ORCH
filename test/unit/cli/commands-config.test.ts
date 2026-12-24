@@ -72,7 +72,7 @@ describe('config command', () => {
       await program.parseAsync(['config', 'global', 'set', 'palette', 'solarized'], { from: 'user' });
 
       expect(container.globalConfigStore.set).not.toHaveBeenCalled();
-      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Valid: amber, ocean, forest, violet, light'));
+      expect(console.error).toHaveBeenCalledWith(expect.stringContaining('Valid: studio, amber, ocean, forest, violet, light'));
     });
 
     it('reads the current TUI palette', async () => {

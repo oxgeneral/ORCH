@@ -7,7 +7,7 @@
 
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import React from 'react';
-import { render } from 'ink-testing-library';
+import { cleanup, render } from 'ink-testing-library';
 import { App, _resetPendingDeletionSeq } from '../../../src/tui/App.js';
 import type { Task } from '../../../src/domain/task.js';
 import { DEFAULT_STATE, type OrchestratorState } from '../../../src/domain/state.js';
@@ -16,6 +16,7 @@ import { makeTask, makeAgent } from '../application/helpers.js';
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 afterEach(() => {
+  cleanup();
   _resetPendingDeletionSeq();
   vi.useRealTimers();
 });

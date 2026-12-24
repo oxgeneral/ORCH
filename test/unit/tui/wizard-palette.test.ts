@@ -19,6 +19,7 @@ describe('config wizard palette setting', () => {
       defaultValue: 'ocean',
     });
     expect(steps[0]!.options?.map((option) => option.value)).toEqual([
+      'studio',
       'amber',
       'ocean',
       'forest',

@@ -6,7 +6,9 @@
  * Automatically starts watch mode for live orchestration.
  */
 
+import path from 'node:path';
 import type { Command } from 'commander';
+import { GlobalConfigStore } from '../../infrastructure/storage/global-config-store.js';
 import type { Container } from '../../container.js';
 import { SUPPORTED_ADAPTERS } from '../../domain/model-tiers.js';
 import { loadModelCatalog } from '../../infrastructure/models/model-discovery.js';
@@ -16,7 +18,14 @@ export function registerTuiCommand(program: Command, container: Container): void
   program
     .command('tui')
     .description('Launch interactive TUI dashboard')
-    .action(async () => {
+    .option('--local', 'Keep TUI preferences in this project and skip global CLI updates')
+    .action(async ({ local }: { local?: boolean }) => {
+      const preferences = local
+        ? new GlobalConfigStore(path.join(container.paths.root, 'tui.local.yml'), {
+            tui: { ...container.globalConfig.tui, palette: 'studio' },
+          })
+        : container.globalConfigStore;
+      const { tui } = local ? await preferences.read() : container.globalConfig;
       const tasks = await container.taskService.list();
       const agents = await container.agentService.list();
       const state = await container.stateStore.read();
@@ -241,7 +250,7 @@ export function registerTuiCommand(program: Command, container: Container): void
       // Fire update check in background — never block TUI render.
       // If cache is warm, result arrives before render. If cold start,
       // App.tsx's onCheckUpdate useEffect will pick it up after 5s.
-      const updateCheckPromise = import('../update-check.js')
+      const updateCheckPromise = local ? null : import('../update-check.js')
         .then((m) => m.checkForUpdateSWR(currentVersion))
         .catch(() => null);
 
@@ -314,29 +323,29 @@ export function registerTuiCommand(program: Command, container: Container): void
           watchError: observerMode ? undefined : watchError,
           version: currentVersion,
           latestVersion: undefined,
-          onCheckUpdate: async () => {
+          onCheckUpdate: local ? undefined : async () => {
             const info = await updateCheckPromise;
             if (info?.updateAvailable) return info.latest;
             const m = await import('../update-check.js');
             const fresh = await m.checkForUpdateNow(currentVersion);
             return fresh?.updateAvailable ? fresh.latest : undefined;
           },
-          onBackgroundInstall: async (version: string) => {
+          onBackgroundInstall: local ? undefined : async (version: string) => {
             const m = await import('../update-check.js');
             return m.backgroundInstall(version);
           },
           onLoadModelCatalog,
-          initialPalette: container.globalConfig.tui.palette,
+          initialPalette: tui.palette,
           onSavePalette: async (palette) => {
-            await container.globalConfigStore.set('palette', palette);
+            await preferences.set('palette', palette);
           },
-          initialActivityFilter: container.globalConfig.tui.activity_filter,
+          initialActivityFilter: tui.activity_filter,
           onSaveActivityFilter: async (preset) => {
-            await container.globalConfigStore.set('activity_filter', preset);
+            await preferences.set('activity_filter', preset);
           },
-          initialNotifications: container.globalConfig.tui.notifications,
+          initialNotifications: tui.notifications,
           onSaveNotifications: async (notif) => {
-            await container.globalConfigStore.set('notifications', notif);
+            await preferences.set('notifications', notif);
           },
           initialMaxConcurrent: container.config.scheduling.max_concurrent_agents,
           onSaveMaxConcurrent: async (value) => {

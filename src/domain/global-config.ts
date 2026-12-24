@@ -8,9 +8,10 @@
 export type ActivityFilterPreset = 'all' | 'text' | 'tools' | 'errors' | 'events';
 
 /** Built-in TUI color palette name. */
-export type TuiPaletteName = 'amber' | 'ocean' | 'forest' | 'violet' | 'light';
+export type TuiPaletteName = 'studio' | 'amber' | 'ocean' | 'forest' | 'violet' | 'light';
 
 export const TUI_PALETTE_NAMES: readonly TuiPaletteName[] = [
+  'studio',
   'amber',
   'ocean',
   'forest',
@@ -39,7 +40,7 @@ export interface GlobalConfig {
 
 export const DEFAULT_GLOBAL_CONFIG: GlobalConfig = {
   tui: {
-    palette: 'amber',
+    palette: 'studio',
     activity_filter: 'all',
     notifications: { toast: true, bell: false },
   },

@@ -11,7 +11,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import React from 'react';
-import { render } from 'ink-testing-library';
+import { cleanup, render } from 'ink-testing-library';
 import { _resetAnimTick } from '../../../src/tui/components/useAnimTick.js';
 import {
   WelcomeScreen,
@@ -25,7 +25,7 @@ import type { OrchestratorState } from '../../../src/domain/state.js';
 import type { OrchestratorEvent } from '../../../src/domain/events.js';
 import type { Task } from '../../../src/domain/task.js';
 
-afterEach(() => { _resetAnimTick(); });
+afterEach(() => { cleanup(); vi.useRealTimers(); _resetAnimTick(); });
 
 /* ── Helpers ─────────────────────────────────────── */
 
@@ -310,15 +310,13 @@ describe('App onboarding state machine — transitions', () => {
 
     // Transition to completed
     emit({ type: 'task:status_changed', taskId: 't1', from: 'in_progress', to: 'done' } as OrchestratorEvent);
-    await vi.advanceTimersByTimeAsync(50);
-    expect(lastFrame()!).toContain('First task completed');
+    await vi.waitFor(() => expect(lastFrame()!).toContain('First task completed'));
 
     // After 5s it should auto-dismiss
     await vi.advanceTimersByTimeAsync(5_000);
-    expect(lastFrame()!).not.toContain('First task completed');
     expect(onComplete).toHaveBeenCalledOnce();
-
-    vi.useRealTimers();
+    // Ink may schedule the frame immediately after the timer's React state update.
+    await vi.waitFor(() => expect(lastFrame()!).not.toContain('First task completed'));
   });
 
   it('does not transition from dismissed on new events', async () => {
