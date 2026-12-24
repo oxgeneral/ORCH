@@ -1,97 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 280" width="840" height="280">
-  <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#f8f8f6"/>
-      <stop offset="100%" stop-color="#f4f4f0"/>
-    </linearGradient>
-  </defs>
-
-  <!-- Background -->
-  <rect width="840" height="280" fill="url(#bg)"/>
-
-  <!-- Title -->
-  <text x="420" y="40" text-anchor="middle" font-family="'Courier New', monospace"
-        font-size="11" fill="#999999" letter-spacing="6">
-    YOUR TOOLS BECOME YOUR EMPLOYEES
-  </text>
-
-  <!-- 8 adapter columns -->
-  <g>
-    <text x="60" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="15" font-weight="700" fill="#1a1a1a" letter-spacing="1">Claude</text>
-    <text x="60" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">Anthropic</text>
-    <rect x="25" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="60" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="112" y1="85" x2="112" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="165" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="14" font-weight="700" fill="#1a1a1a" letter-spacing="0.5">OpenCode</text>
-    <text x="165" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">Multi-provider</text>
-    <rect x="130" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="165" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="217" y1="85" x2="217" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="270" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="15" font-weight="700" fill="#1a1a1a" letter-spacing="1">Codex</text>
-    <text x="270" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">OpenAI</text>
-    <rect x="235" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="270" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="322" y1="85" x2="322" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="375" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="15" font-weight="700" fill="#1a1a1a" letter-spacing="1">Cursor</text>
-    <text x="375" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">Cursor CLI</text>
-    <rect x="340" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="375" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="427" y1="85" x2="427" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="480" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="15" font-weight="700" fill="#1a1a1a" letter-spacing="1">Pi</text>
-    <text x="480" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">Coding agent</text>
-    <rect x="445" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="480" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="532" y1="85" x2="532" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="585" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="15" font-weight="700" fill="#1a1a1a" letter-spacing="1">Grok</text>
-    <text x="585" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">xAI CLI</text>
-    <rect x="550" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="585" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="637" y1="85" x2="637" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="700" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="12" font-weight="700" fill="#1a1a1a" letter-spacing="0.2">Antigravity</text>
-    <text x="700" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">Google agy</text>
-    <rect x="658" y="142" width="84" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="700" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">NATIVE</text>
-  </g>
-  <line x1="752" y1="85" x2="752" y2="170" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <g>
-    <text x="790" y="105" text-anchor="middle" font-family="'Courier New', monospace" font-size="15" font-weight="700" fill="#1a1a1a" letter-spacing="1">Shell</text>
-    <text x="790" y="128" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="11" fill="#888888">Any CLI</text>
-    <rect x="755" y="142" width="70" height="24" rx="2" fill="none" stroke="#0d9488" stroke-opacity="0.6" stroke-width="1"/>
-    <text x="790" y="159" text-anchor="middle" font-family="'Courier New', monospace" font-size="9" fill="#0d9488" letter-spacing="1.2">UNIV.</text>
-  </g>
-
-  <!-- Bottom stats bar -->
-  <line x1="60" y1="210" x2="780" y2="210" stroke="#000000" stroke-opacity="0.06" stroke-width="1"/>
-
-  <text x="145" y="248" text-anchor="middle" font-family="'Courier New', monospace" font-size="11" fill="#888888" letter-spacing="1">
-    <tspan fill="#1a1a1a" font-weight="700">MIT</tspan> LICENSED
-  </text>
-  <text x="345" y="248" text-anchor="middle" font-family="'Courier New', monospace" font-size="11" fill="#888888" letter-spacing="1">
-    <tspan fill="#1a1a1a" font-weight="700">97</tspan> SOURCE FILES
-  </text>
-  <text x="530" y="248" text-anchor="middle" font-family="'Courier New', monospace" font-size="11" fill="#888888" letter-spacing="1">
-    <tspan fill="#1a1a1a" font-weight="700">100%</tspan> TYPESCRIPT
-  </text>
-  <text x="715" y="248" text-anchor="middle" font-family="'Courier New', monospace" font-size="11" fill="#888888" letter-spacing="1">
-    <tspan fill="#1a1a1a" font-weight="700">ZERO</tspan> RUNTIME DEPS
-  </text>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="192" viewBox="0 0 840 192" role="img" aria-label="Agent adapters and their CLI names">
+  <title>Agent adapters and their CLI names</title>
+  <rect x="0" y="0" width="840" height="192" rx="15" fill="#f3edff" />
+  <path d="M27 96H813M218 21V171M420 21V171M622 21V171" stroke="#cfc1e8" stroke-width="1" fill="none" />
+    <g transform="translate(54 50)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ffd077" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -11V11M-11 0H11M-8 -8L8 8M-8 8L8 -8M-10 -4L10 4M-4 10L4 -10" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="86" y="49" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Claude Code</text>
+    <text x="86" y="72" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">claude</text>
+    <g transform="translate(256 50)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#56ebdf" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-5 -5L-10 0 -5 5M5 -5L10 0 5 5M2 -9L-2 9" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="288" y="49" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Codex</text>
+    <text x="288" y="72" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">codex</text>
+    <g transform="translate(458 50)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#c6a5ff" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-8 -9H8V9H-8ZM-3 -3H3V5H-3Z" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="490" y="49" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >OpenCode</text>
+    <text x="490" y="72" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">opencode</text>
+    <g transform="translate(660 50)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ff95d0" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -6H10M-4 -6V2Q-4 8 -8 8M5 -6V4Q5 8 9 8" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="692" y="49" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Pi</text>
+    <text x="692" y="72" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">pi</text>
+    <g transform="translate(54 141)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#c6a5ff" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 -9L10 -1 2 2 -1 10Z" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="86" y="140" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Cursor</text>
+    <text x="86" y="163" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">cursor</text>
+    <g transform="translate(256 141)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ff95d0" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M7 -6A9 9 0 1 0 9 0M-2 1L10 -10M-11 11L-6 6" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="288" y="140" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Grok</text>
+    <text x="288" y="163" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">grok</text>
+    <g transform="translate(458 141)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ffd077" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 7C-4 5 -4 -9 0 -9S4 5 11 7" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="490" y="140" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Antigravity</text>
+    <text x="490" y="163" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">antigravity</text>
+    <g transform="translate(660 141)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#56ebdf" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -6L-4 0 -10 6M1 6H10" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="692" y="140" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Shell</text>
+    <text x="692" y="163" font-family="Menlo, Consolas, monospace" font-size="15" font-weight="400" fill="#55466f">shell</text>
 </svg>

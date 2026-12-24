@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="204" viewBox="0 0 440 204" role="img" aria-label="Task lifecycle with review and rework">
+  <title>Task lifecycle with review and rework</title>
+  <rect x="0" y="0" width="440" height="204" rx="15" fill="#f3edff" />
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M156 44H209M203 38L209 44 203 50M321 74V134M315 127L321 134 327 127M210 160H156M162 154L156 160 162 166" stroke="#55466f" stroke-width="2.4" fill="none" />
+    <path d="M250 134V118Q250 103 235 103H100Q85 103 85 88V74M79 80L85 74 91 80" stroke="#b02d73" stroke-width="2.3" fill="none" />
+  </g>
+  <text x="167" y="95" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="700" fill="#b02d73" text-anchor="middle">Reject</text>
+  <rect x="23" y="23" width="124" height="42" rx="8" fill="#ffd077" />
+    <text x="85" y="50" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#211b34" text-anchor="middle">todo</text>
+  <rect x="219" y="23" width="198" height="42" rx="8" fill="#56ebdf" />
+    <text x="318" y="50" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#211b34" text-anchor="middle">in_progress</text>
+  <rect x="219" y="139" width="198" height="42" rx="8" fill="#ff95d0" />
+    <text x="318" y="166" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#211b34" text-anchor="middle">review</text>
+  <rect x="23" y="139" width="124" height="42" rx="8" fill="#c6a5ff" />
+    <text x="85" y="166" font-family="Menlo, Consolas, monospace" font-size="18" font-weight="700" fill="#211b34" text-anchor="middle">done</text>
+</svg>

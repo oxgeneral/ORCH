@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="252" viewBox="0 0 440 252" role="img" aria-label="Export invoices as CSV — three parallel tasks in the Ledger project">
+  <title>Export invoices as CSV — three parallel tasks in the Ledger project</title>
+  <rect x="0" y="0" width="440" height="252" rx="15" fill="#211b34" />
+  <path d="M37 20L54 37 37 54 20 37Z" fill="#c6a5ff"/>
+  <text x="75" y="45" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#faf4ff" >Export invoices as CSV</text>
+  <path d="M37 54V202Q37 214 49 214H80M37 100H80M37 157H80" stroke="#54466e" stroke-width="2.6" fill="none" />
+    <g transform="translate(80 100)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#0c091f" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#56ebdf" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -6L-4 0 -10 6M1 6H10" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <g transform="translate(80 157)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#0c091f" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ffd077" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-5 -5L-10 0 -5 5M5 -5L10 0 5 5M2 -9L-2 9" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <g transform="translate(80 214)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#0c091f" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ff95d0" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 0L-3 6 9 -7" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+  <text x="114" y="106" font-family="Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#56ebdf" >Atlas</text>
+  <text x="114" y="163" font-family="Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#ffd077" >Iris</text>
+  <text x="114" y="220" font-family="Menlo, Consolas, monospace" font-size="17" font-weight="700" fill="#ff95d0" >Nova</text>
+  <text x="183" y="106" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#faf4ff" >Stream CSV downloads</text>
+  <text x="183" y="163" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#faf4ff" >Add an export button</text>
+  <text x="183" y="220" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#faf4ff" >Review column names</text>
+</svg>

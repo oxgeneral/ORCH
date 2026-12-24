@@ -1,431 +1,245 @@
-<!-- Hero Banner -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg?v=2">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg?v=2">
-  <img alt="ORCH — AI Agent Runtime" src="./assets/banner-dark.svg?v=2" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg">
+  <img src="./assets/banner-dark.svg" width="100%" alt="ORCH — AI agent orchestration">
 </picture>
 
 <p align="center">
-  <strong>Open-source orchestration for zero-human companies, processes and departments.</strong><br/>
-  <sub>Run multiple AI agents on one project — without babysitting any of them.<br/>Coordinate Claude, Codex, Pi, Cursor and any CLI tool in parallel. One npm install. Zero infrastructure.</sub>
+  <strong>ORCH runs Claude Code, Codex and your own scripts in parallel from one terminal.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/oxgeneral/ORCH/stargazers"><img src="https://img.shields.io/github/stars/oxgeneral/ORCH?style=for-the-badge&color=f59e0b&labelColor=0a0a0a" alt="GitHub Stars" /></a>&nbsp;
-  <a href="https://www.orch.one/"><img src="https://img.shields.io/badge/website-orch.one-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="Website" /></a>&nbsp;
-  <a href="https://www.npmjs.com/package/@oxgeneral/orch"><img src="https://img.shields.io/npm/v/@oxgeneral/orch?style=for-the-badge&color=f59e0b&labelColor=0a0a0a" alt="npm" /></a>&nbsp;
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="MIT License" /></a>&nbsp;
-  <a href="#development"><img src="https://img.shields.io/badge/tests-2114%20passing-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="Tests" /></a>
+  <a href="https://www.npmjs.com/package/@oxgeneral/orch"><img src="https://img.shields.io/npm/v/@oxgeneral/orch?style=flat&amp;label=npm&amp;labelColor=302943&amp;color=c6a5ff" alt="Latest npm version"></a>
+  <a href="https://github.com/oxgeneral/ORCH/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/oxgeneral/ORCH/ci.yml?branch=main&amp;style=flat&amp;label=CI&amp;labelColor=302943" alt="CI on main"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-56ebdf?style=flat&amp;labelColor=302943" alt="MIT license"></a>
 </p>
 
-<br/>
-
 <p align="center">
-  <a href="#you-hired-ai-agents-now-youre-managing-them-full-time">Problem</a> &bull;
-  <a href="#start-coordinating-agents-in-30-seconds">Install</a> &bull;
-  <a href="#claude-code-integration">Claude Code</a> &bull;
-  <a href="#how-your-ai-team-works">How It Works</a> &bull;
-  <a href="#why-founders-choose-orch">Features</a> &bull;
-  <a href="#headless-daemon--cicd">Serve</a> &bull;
-  <a href="#pre-built-teams--start-with-a-proven-setup">Templates</a> &bull;
-  <a href="#full-cli-reference">CLI</a> &bull;
-  <a href="#architecture">Architecture</a> &bull;
+  <a href="#quick-start"><strong>Install</strong></a> &nbsp;·&nbsp;
+  <a href="#studio">Studio</a> &nbsp;·&nbsp;
+  <a href="#team-templates">Teams</a> &nbsp;·&nbsp;
+  <a href="#full-cli-reference">CLI</a> &nbsp;·&nbsp;
   <a href="#faq">FAQ</a>
 </p>
 
+<picture>
+  <source media="(max-width: 640px)" srcset="./assets/studio-compact.png">
+  <img src="./assets/studio.png" width="100%" alt="ORCH Studio showing the Ledger demo project. Atlas streams CSV downloads, Iris adds the export button and Nova reviews column names. The activity pane shows changed files and test results.">
+</picture>
+
+## Quick start
+
+In **your project directory**, install ORCH and open the dashboard.
+
 ```bash
-npm install -g @oxgeneral/orch      # Install
-cd ~/your-project && orch           # Launch TUI
+npm install -g @oxgeneral/orch
+orch
 ```
 
-<br/>
-
-<!-- Divider -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
-<div align="center">
-  <video src="https://github.com/user-attachments/assets/c7c3ab77-e718-4e5a-a8cf-bfc446ace64e" width="100%" controls autoplay loop muted></video>
-</div>
-<p align="center">
-  <em>Set a goal at 10pm. Five agents decompose, implement, test, and review. You wake up to pull requests.</em>
-</p>
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
-## You hired AI agents. Now you're managing them full-time.
-
-You bought Claude, Codex, maybe Cursor. Each one is powerful alone. But your actual job isn't "use AI tools" — it's **ship a product at the speed of a full team, while being one person.**
-
-Here's what that looks like today:
-
-- You open 3 terminals. Copy-paste context between them. Forget which agent is doing what.
-- One agent edits a file another is working on. Merge conflict. You fix it manually.
-- An agent crashes at 2am. You don't notice until morning. Half a night wasted.
-- You spend **40-60% of your time routing agents** instead of building your product.
-
-**You're not the founder. You're the bottleneck.**
-
-<br/>
-
-## What if your agents coordinated themselves?
-
-```
-$ orch org deploy startup-mvp --goal "Implement user auth with OAuth2"
-
-  ✓ Deployed team "platform" — 5 agents
-    CTO (claude)       → Decomposing goal into tasks...
-    Backend A (claude)  → Waiting for tasks
-    Backend B (codex)   → Waiting for tasks
-    QA (codex)          → Waiting for tasks
-    Reviewer (claude)   → Waiting for reviews
-
-  ✓ CTO created 6 tasks from goal
-
-$ orch run --all --watch
-
-  22:03  ▶ Backend A    → "Implement OAuth2 flow"         [feature/oauth]
-  22:03  ▶ Backend B    → "JWT token service"              [feature/jwt]
-  22:03  ▶ QA           → waiting for implementations...
-  22:15  ✓ Backend B    DONE  (12m · 4,200 tokens)
-  22:15  ▶ QA           → "Test JWT service"               [test/jwt]
-  22:22  ✓ Backend A    DONE  (19m · 8,100 tokens)
-  22:24  ↻ QA           RETRY  attempt 2/3
-  22:28  ✓ QA           DONE  (6m · 2,800 tokens)
-  22:29  ▶ Reviewer     → "Review OAuth2 implementation"
-  22:33  ✓ Reviewer     DONE  → all tasks in review
-
-  → You went to sleep at 22:05.
-  → You wake up to 6 tasks in review. Approve. Merge. Ship.
-```
-
-<p align="center"><strong>One goal. Five agents. Six PRs. Zero tab-switching. $4.20 in tokens.</strong></p>
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
-## Start coordinating agents in 30 seconds
-
-<!-- Install Card -->
-<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="./assets/install-compact-light.svg">
+  <source media="(max-width: 640px)" srcset="./assets/install-compact-dark.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/install-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/install-light.svg">
-  <img alt="Install ORCH" src="./assets/install-dark.svg" width="100%">
+  <img src="./assets/install-dark.svg" width="100%" alt="Use Node.js 20 or newer and Git on macOS, Linux or WSL2.">
 </picture>
 
-<br/>
-
-That's it. ORCH auto-initializes and opens the TUI dashboard. Add agents, set goals, and run — right from there.
-
-### Claude Code integration
-
-After install, the `/orch` skill is automatically available in **Claude Code**. Just type `/orch` and describe what you need in natural language:
-
-```
-/orch deploy a team to refactor the auth module and add tests
-```
-
-Claude will translate your intent into the right `orch` commands — create agents, tasks, goals, and run the orchestration. No need to memorize CLI flags.
-
-Or deploy a pre-built team:
-
-```bash
-orch org deploy startup-mvp --goal "Build invoicing SaaS with Stripe"
-orch run --all --watch
-```
-
-### System requirements
-
-<table>
-<tr>
-<td width="50%" valign="top">
-
-**Minimum** 
-1-2 agents
-
-| | |
-|---|---|
-| **OS** | macOS, Linux, WSL2 |
-| **CPU** | 2 cores |
-| **RAM** | 4 GB |
-| **Disk** | 300 MB |
-| **Node.js** | >= 20 |
-
-</td>
-<td width="50%" valign="top">
-
-**Recommended** — full department
-4-6 agents
-
-| | |
-|---|---|
-| **OS** | macOS, Linux, WSL2 |
-| **CPU** | 4+ cores |
-| **RAM** | 8 GB |
-| **Disk** | 1 GB |
-| **Node.js** | >= 20 |
-
-</td>
-</tr>
-</table>
-
-<p align="center">No database. No cloud. No Docker. No GPU — LLMs run via API, not locally.</p>
-
-### Your code is safe
-
-> **Every agent works in an isolated git worktree.** Your `main` branch is never touched until you explicitly approve and merge. Mandatory review step in the state machine — no code ships without your OK. Agents can't overwrite each other's work.
+ORCH creates `.orchestry/` on first launch and starts watching for tasks. Install and sign in to the agent CLI you want to use, then run `orch doctor` to check your setup. The [shell adapter](#adapters) runs local scripts without an AI account.
 
 <details>
-<summary><strong>Why does each agent need ~300 MB?</strong></summary>
+<summary><strong>System requirements and memory estimates</strong></summary>
 
-<br/>
+| Resources | 1–2 agents | 4–6 agents |
+| --- | --- | --- |
+| CPU | 2 cores | 4+ cores |
+| RAM | 4 GB | 8 GB |
+| Free disk | 300 MB | 1 GB |
 
-ORCH itself is lightweight (~120 MB). The RAM goes to the **agent CLI processes** that ORCH spawns — each is a separate Node.js/Python runtime:
-
-| Agent process | RAM per instance | Why |
-|---------------|-----------------|-----|
-| Claude Code CLI | 200-400 MB | Full Node.js runtime + context window |
-| OpenCode | 200-400 MB | Node.js + provider SDK |
-| Codex CLI | 150-300 MB | Python runtime + OpenAI SDK |
-| Pi coding agent | 200-400 MB | Node.js runtime + Pi tools/extensions |
-| Cursor CLI | 200-400 MB | Electron-based agent |
-| Shell scripts | 10-50 MB | Depends on the tool |
-
-**Formula:** `120 MB (ORCH) + N × ~300 MB` per concurrent agent.
-2 agents ≈ 0.7 GB, 4 agents ≈ 1.3 GB, 6 agents ≈ 2 GB.
+Each running agent starts a separate process. For capacity planning, allow roughly 120 MB for ORCH and 300 MB per concurrent agent. Actual usage depends on the CLI, project and tools it runs. Git worktrees and dependencies can require additional disk space.
 
 </details>
 
-<br/>
+<details>
+<summary><strong>Claude Code integration</strong></summary>
 
-<!-- Divider -->
+When npm runs the postinstall script, it adds the `/orch` skill to Claude Code. Try the following in a Claude Code session.
+
+```text
+/orch deploy a team to add CSV export to the invoices page and test it
+```
+
+The skill translates the request into ORCH commands for agents, tasks and goals.
+
+</details>
+
+## Studio
+
+Follow tasks and live output side by side. On narrow terminals, activity moves below the task list.
+
+| In the dashboard | Keys |
+| --- | --- |
+| Switch tabs or move in a list | <kbd>Tab</kbd> &nbsp; <kbd>↑</kbd> <kbd>↓</kbd> |
+| Open details and return | <kbd>Enter</kbd> &nbsp; <kbd>Esc</kbd> |
+| Resize or maximize details | <kbd>+</kbd> <kbd>−</kbd> &nbsp; <kbd>M</kbd> |
+| Group by goal or expand the list | <kbd>G</kbd> &nbsp; <kbd>S</kbd> |
+| Open commands or help | <kbd>/</kbd> &nbsp; <kbd>?</kbd> |
+
+**Already using ORCH?** Your saved palette stays in place. Enter `/config palette studio` in the dashboard to switch. To try Studio in just one initialized project, run `orch tui --local`.
+
+<details>
+<summary><strong>How local preferences work</strong></summary>
+
+The first local session starts with Studio and inherits your global activity filter and notification settings. Changes stay in `.orchestry/tui.local.yml`. Local mode skips global CLI updates and starts watch mode as usual. From a source checkout, `npm run tui` uses this mode.
+
+</details>
+
+[Watch the original terminal demo ↗](https://github.com/user-attachments/assets/c7c3ab77-e718-4e5a-a8cf-bfc446ace64e)
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
+  <img src="./assets/divider-dark.svg" width="100%" alt="">
 </picture>
-
-<br/>
 
 ## How your AI team works
 
-<table>
-<tr>
-<td width="50%" valign="top">
+In the Ledger demo, three agents share one goal. Atlas and Iris can work in parallel while Nova checks the CSV columns against the billing data.
 
-### CTO — strategic decomposition
-
-Set a high-level goal. Your CTO agent decomposes it into concrete tasks, assigns priorities, and delegates to the right departments. You set strategy — AI executes.
-
-### Engineering Department — parallel execution
-
-Backend A, Backend B, Frontend — each agent gets its own git worktree (isolated branch). They work in parallel without file conflicts. Failed? Auto-retry with exponential backoff. Stalled? Zombie detection kills and re-queues.
-
-</td>
-<td width="50%" valign="top">
-
-### QA Department — automated verification
-
-QA agents pick up completed work, run tests, validate contracts. Reject with feedback → task goes back to engineering with your notes. The loop closes automatically.
-
-### Inter-department communication
-
-Agents talk to each other — direct messages, team broadcasts, shared context store. Backend finishes auth module → sends message to QA → QA starts testing. No copy-paste. No manual routing.
-
-</td>
-</tr>
-</table>
-
-### Code Review — mandatory quality gate
-
-Nothing touches `main` until reviewed. Every task flows through the state machine:
-
-<!-- State Machine -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/statemachine-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/statemachine-light.svg">
-  <img alt="State Machine: todo → in_progress → review → done" src="./assets/statemachine-dark.svg" width="100%">
-</picture>
-
-Every transition validated. No task gets lost. No code merges without approval.
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
-## Not just engineering
-
-ORCH orchestrates **any process** — not just code. The shell adapter runs any CLI tool, which means any workflow becomes an automated pipeline:
-
-| Department | Agents | What they do |
-|-----------|--------|-------------|
-| **Engineering** | Claude, Codex, Pi, Cursor | Write code, fix bugs, refactor |
-| **Editorial** | Claude (writer), Claude (editor), Shell (grammarly) | Write articles, edit, check grammar, publish |
-| **Sales Ops** | Shell (CRM scripts), Claude (copywriter), Shell (email sender) | Generate leads, write sequences, send outreach |
-| **Analytics** | Shell (pandas, duckdb), Claude (analyst), Shell (matplotlib) | Clean data, compute KPIs, generate reports |
-| **Content Factory** | Claude (strategist), Claude (writer x2), Claude (SEO) | Plan content calendar, write posts, optimize |
-| **Security** | Shell (Semgrep, Trivy, Gitleaks), Claude (hunter) | Scan code, correlate findings, auto-fix |
-| **DevOps** | Shell (terraform, kubectl), Claude (architect) | Plan infra changes, apply, verify |
-
-Every department gets the same superpowers: state machine governance, retry, messaging, isolation, review gate.
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
-## Why founders choose ORCH
-
-<!-- Features Grid -->
-<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="./assets/features-compact-light.svg">
+  <source media="(max-width: 640px)" srcset="./assets/features-compact-dark.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/features-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/features-light.svg">
-  <img alt="ORCH Features" src="./assets/features-dark.svg" width="100%">
+  <img src="./assets/features-dark.svg" width="100%" alt="One goal, export invoices as CSV, splits into three tasks for Atlas, Iris and Nova.">
 </picture>
 
-<br/>
+To try a similar workflow, close the dashboard with <kbd>Q</kbd> and run the following in your initialized project. The `startup-mvp` template creates six agents and assigns your goal to the team lead.
 
-### Works with every tool — AI or not
+```bash
+orch org deploy startup-mvp \
+ --goal "Export invoices as CSV"
+orch run --all --watch
+```
 
-<!-- Adapters -->
+- **Plan** — A team lead breaks the goal into tasks. Dependencies tell ORCH which tasks must finish before others can start.
+- **Run in parallel** — Agents can work in separate Git worktrees. ORCH tracks each run and retries eligible failures with backoff.
+- **Share context** — Send a direct message, broadcast to a team or store shared values. A QA agent can use the agreed column names to check the export.
+
+### Review a task
+
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="./assets/statemachine-compact-light.svg">
+  <source media="(max-width: 640px)" srcset="./assets/statemachine-compact-dark.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/statemachine-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/statemachine-light.svg">
+  <img src="./assets/statemachine-dark.svg" width="100%" alt="A task moves from todo to in_progress, review and done. Rejecting it with feedback returns it to todo.">
+</picture>
+
+The default approval policy is `auto`, so a successful task can pass through review immediately. To review regular tasks yourself, set the agent's policy to `manual`. Autonomous tasks use automatic approval.
+
+```bash
+orch agent add Atlas \
+  --adapter codex \
+  --approval-policy manual
+```
+
+In Studio, select a task in review and press <kbd>A</kbd> to approve or <kbd>X</kbd> to reject. You can also [review tasks from the CLI](#full-cli-reference).
+
+## Adapters
+
+Choose an adapter for each agent. Use the name below each tool with `--adapter`.
+
+<picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="./assets/adapters-compact-light.svg">
+  <source media="(max-width: 640px)" srcset="./assets/adapters-compact-dark.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/adapters-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/adapters-light.svg">
-  <img alt="Adapters: Claude, OpenCode, Codex, Pi, Cursor, Grok, Antigravity, Shell" src="./assets/adapters-dark.svg" width="100%">
+  <img src="./assets/adapters-dark.svg" width="100%" alt="Claude Code (claude), Codex (codex), OpenCode (opencode), Pi (pi), Cursor (cursor), Grok (grok), Antigravity (antigravity) and Shell (shell).">
 </picture>
 
-<br/>
-
-The `shell` adapter is the key: **if it runs in a terminal, it's an agent** — `npm test`, `python bot.py`, Semgrep, `curl`, CRM scripts, data pipelines. Any CLI tool gets state tracking, retry, and coordination for free.
+A shell agent can run an existing project command alongside your coding agents. For example, add a test runner to a Node.js project.
 
 ```bash
-orch agent add "Test Runner" --adapter shell --command "npm test"
+orch agent add "Test Runner" \
+  --adapter shell \
+  --command "npm test"
 ```
 
-<br/>
+<details>
+<summary><strong>Workflows beyond software development</strong></summary>
 
-<!-- Divider -->
+| Team | Example workflow |
+| --- | --- |
+| Editorial | Draft articles, run grammar checks and send drafts for review. |
+| Sales operations | Prepare leads, draft messages and update a CRM through scripts. |
+| Analytics | Clean data with pandas, query it with DuckDB and plot the results. |
+| Content | Plan a calendar, write articles and edit them for search. |
+| Security | Run Semgrep, Trivy or Gitleaks and review the findings. |
+| DevOps | Plan infrastructure changes and verify the deployment. |
+
+</details>
+
+## Team templates
+
+Use `orch org list` to see the available teams. Deploy a template with `orch org deploy <template>` or add `--goal` to give the lead an objective.
+
+| Template | Team and focus |
+| --- | --- |
+| `startup-mvp` | **6 agents** · Build a product with backend, frontend, QA and review. |
+| `pr-review-corp` | **5 agents** · Check pull requests for security, performance and style. |
+| `migration-squad` | **6 agents** · Split a migration across three developers. |
+| `security-dept` | **5 agents** · Scan dependencies, secrets and source code. |
+| `test-factory` | **6 agents** · Identify coverage gaps and write tests. |
+| `bugfix-dept` | **6 agents** · Triage issues, fix bugs and verify changes. |
+| `content-agency` | **5 agents** · Plan, write and edit articles. |
+| `data-lab` | **2 agents** · Turn raw data into a report. |
+| `sales-machine` | **5 agents** · Research prospects and prepare outreach. |
+| `docs-team` | **5 agents** · Write and review technical documentation. |
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
+  <img src="./assets/divider-dark.svg" width="100%" alt="">
 </picture>
 
-<br/>
+## Headless mode
 
-## Pre-built teams — start with a proven setup
+Run ORCH on a server with `orch serve` to watch for new tasks. For a CI job, use `orch serve --once` to process the current queue and exit. A run with failed tasks returns exit code 1.
 
-Deploy a full team with one command:
+<details>
+<summary><strong>Daemon options and behavior</strong></summary>
 
-**Engineering**
+| Flag | Behavior |
+| --- | --- |
+| `--once` | Process the queue and exit. Watch mode is the default. |
+| `--tick-interval <ms>` | Set the polling interval in ms. Defaults to 10000. |
+| `--log-file <path>` | Append logs to a file as well as stdout. |
+| `--log-format json\|text` | Choose the output format. Defaults to JSON. |
+| `--verbose` | Include `agent:output` events. Off by default. |
 
-| Template | Agents | What it does |
-|----------|--------|-------------|
-| `startup-mvp` | CTO, Backend x2, Frontend, QA, Reviewer | Ship an MVP in 48 hours |
-| `pr-review-corp` | Security, Performance, Style, QA, CTO | Automated review for every PR |
-| `migration-squad` | CTO, Migrator x3, QA, Reviewer | JS-to-TS migration over a weekend |
-| `security-dept` | Lead Auditor, Scanner, Secrets Auditor, Hunter, Reviewer | Multi-layer security audit |
-| `test-factory` | Coverage Lead, Backend x2, QA x2, Reviewer | Coverage from 40% to 80% overnight |
-| `bugfix-dept` | Triager, Fixer x3, QA, Reviewer | 100 issues to 0 in a week |
+- **Watch mode** picks up new tasks on the next tick. Add them from another terminal with `orch task add`.
+- **Once mode** skips autonomous task seeding.
+- **Project locking** allows one orchestrator per project. A second `orch serve` exits if the lock is held.
+- **Graceful shutdown** stops accepting tasks on SIGINT or SIGTERM, waits for running agents, saves state and releases the lock.
+- **Monitoring** includes `heap_mb` in tick logs. During idle periods, ORCH logs every sixth tick.
 
-**Non-Engineering**
+</details>
 
-| Template | Agents | What it does |
-|----------|--------|-------------|
-| `content-agency` | Strategist, Writer x2, Editor, SEO | Content factory: plan, write, edit, optimize |
-| `data-lab` | Lead Analyst, Data Engineer | 3 CSVs → executive report by morning |
-| `sales-machine` | Sales Director, SDR x2, Copywriter, Growth Analyst | Outbound pipeline: research, outreach, follow-up, close |
-| `docs-team` | Docs Lead, Writer x2, Editor, Reviewer | Technical docs from codebase analysis |
+<details>
+<summary><strong>Structured logs</strong></summary>
 
-```bash
-orch org list                                    # See all teams
-orch org deploy startup-mvp                      # Deploy the default
-orch org deploy startup-mvp --goal "Build X"     # Deploy with a goal
-orch org export my-team                          # Save your setup as template
-```
+ORCH writes one JSON object per line. Pipe the output to `jq` or send it to a log aggregator.
 
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
-## Headless daemon & CI/CD
-
-Run ORCH on a server 24/7 — no terminal, no TUI. Structured JSON logs for Datadog, Grafana Loki, or `jq`.
-
-```bash
-# Daemon mode — runs forever, picks up new tasks automatically
-orch serve
-
-# CI/CD mode — process current tasks and exit
-orch serve --once        # exit 0 = all done, exit 1 = has failures
-```
-
-### Options
-
-| Flag | Description | Default |
-|------|-------------|---------|
-| `--once` | Process all todo tasks and exit | watch mode |
-| `--tick-interval <ms>` | Override polling interval | 10000 |
-| `--log-file <path>` | Tee logs to a file (append) | stdout only |
-| `--log-format json\|text` | Output format | json |
-| `--verbose` | Include `agent:output` events | off |
-
-### Structured logs
-
-Every event is a single JSON line — pipe to any log aggregator:
-
-```json
+```jsonl
 {"ts":"2026-03-17T03:00:10.000Z","level":"info","event":"agent:started","agentId":"agt_abc","taskId":"tsk_123","runId":"run_xyz"}
 {"ts":"2026-03-17T03:12:45.000Z","level":"info","event":"task:status_changed","taskId":"tsk_123","from":"in_progress","to":"review"}
 {"ts":"2026-03-17T03:12:46.000Z","level":"info","event":"orchestrator:tick","running":0,"queued":2,"heap_mb":142}
 ```
 
-### Deploy with pm2 or systemd
+</details>
 
 <details>
-<summary><strong>pm2</strong></summary>
+<summary><strong>Deploy with pm2</strong></summary>
 
 ```bash
 pm2 start "orch serve" --name orch-daemon --cwd ~/my-project
@@ -436,7 +250,7 @@ pm2 stop orch-daemon     # SIGINT → graceful shutdown
 </details>
 
 <details>
-<summary><strong>systemd</strong></summary>
+<summary><strong>Deploy with systemd</strong></summary>
 
 ```ini
 [Unit]
@@ -456,30 +270,12 @@ WantedBy=multi-user.target
 
 </details>
 
-### How it works
-
-- **Watch mode** (default): tick loop runs indefinitely. Add tasks from another terminal (`orch task add`) — daemon picks them up on the next tick.
-- **Once mode** (`--once`): processes all existing todo tasks, skips autonomous task seeding, exits when everything reaches a terminal status.
-- **Lock protection**: only one orchestrator per project (reuses `.orchestry/orchestry.lock`). Second `orch serve` exits with a clear error.
-- **Graceful shutdown**: SIGINT/SIGTERM → stops accepting new tasks → waits for running agents → saves state → releases lock.
-- **Heap monitoring**: every tick logs `heap_mb` — catch memory leaks before OOM.
-- **Idle throttling**: logs every 6th idle tick (~60s) to avoid flooding logs when nothing is happening.
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
-
 ## Full CLI reference
 
+Use `orch`, `orchestry` or `ao`. Add `--help` to a command for all available options.
+
 <details>
-<summary><strong>Setup & Diagnostics</strong></summary>
+<summary><strong>Setup and diagnostics</strong></summary>
 
 ```bash
 orch init                          # Initialize project
@@ -490,24 +286,24 @@ orch update                        # Check for updates
 </details>
 
 <details>
-<summary><strong>Departments & Agents</strong></summary>
+<summary><strong>Agents</strong></summary>
 
 ```bash
 orch agent add <name> --adapter claude --role "CTO — decomposes goals"
 orch agent list                    # Status of all agents
-orch agent disable/enable <id>     # Toggle availability
+orch agent disable <id>            # Pause an agent
+orch agent enable <id>             # Restore availability
 ```
 
 </details>
 
 <details>
-<summary><strong>Organization Templates</strong></summary>
+<summary><strong>Organization templates</strong></summary>
 
 ```bash
-orch org list                      # List available companies
+orch org list                      # List team templates
 orch org deploy <template>         # Deploy a full department
 orch org deploy <template> --goal "..." # Deploy with a goal
-orch org export <name>             # Export current setup
 ```
 
 </details>
@@ -519,13 +315,16 @@ orch org export <name>             # Export current setup
 orch task add "Title" -p 1         # Create task (priority 1-4)
 orch task list                     # List all tasks
 orch task assign <task> <agent>    # Manual assignment
+orch task approve <task>           # Approve a task in review
+orch task reject <task> --reason "Handle empty files"
+orch task retry <task>             # Retry a failed task
 orch task cancel <task>            # Cancel running task
 ```
 
 </details>
 
 <details>
-<summary><strong>Teams (Departments)</strong></summary>
+<summary><strong>Teams</strong></summary>
 
 ```bash
 orch team create <name> --lead <agent-id>
@@ -537,7 +336,7 @@ orch team disband <id>
 </details>
 
 <details>
-<summary><strong>Goals (Strategy)</strong></summary>
+<summary><strong>Goals</strong></summary>
 
 ```bash
 orch goal add "Title" --description "..."
@@ -559,10 +358,10 @@ orch context set <key> <value>                  # Shared context
 </details>
 
 <details>
-<summary><strong>Execution & Monitoring</strong></summary>
+<summary><strong>Execution and monitoring</strong></summary>
 
 ```bash
-orch run --all --watch             # Launch all agents
+orch run --all --watch             # Watch and run eligible tasks
 orch run <task-id>                 # Run single task
 orch serve                         # Headless daemon (JSON logs)
 orch serve --once                  # CI/CD: process and exit
@@ -573,37 +372,19 @@ orch tui --local                   # Studio with project-local preferences
 orch config edit                   # Open in $EDITOR
 ```
 
-Studio shows tasks and live activity side by side. Press `Enter` for details, `+` or `-` to resize the panels, and `M` to maximize. Press `?` for shortcuts. Existing installations keep their saved palette. Use `/config palette studio` inside the TUI to switch.
-
-Run `orch tui --local` to keep changes in `.orchestry/tui.local.yml`. The first local session starts with Studio and inherits your global activity filter and notification settings. Local mode skips global CLI updates and starts watch mode as usual. From a source checkout, `npm run tui` runs the same command using local source files.
-
 </details>
-
-<p align="center"><strong>Aliases:</strong> <kbd>orchestry</kbd> &nbsp; <kbd>orch</kbd> &nbsp; <kbd>ao</kbd></p>
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
 
 ## Architecture
 
-ORCH is an engine first, CLI second. The core has zero dependencies on CLI/TUI layers — you can import `@oxgeneral/orch` as a library and build your own interface.
+Import `@oxgeneral/orch` as a library to build your own interface. The engine runs independently of the CLI and the terminal dashboard.
 
-<!-- Architecture Diagram -->
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="./assets/architecture-compact-light.svg">
+  <source media="(max-width: 640px)" srcset="./assets/architecture-compact-dark.svg">
   <source media="(prefers-color-scheme: dark)" srcset="./assets/architecture-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/architecture-light.svg">
-  <img alt="ORCH Architecture — Layered DDD" src="./assets/architecture-dark.svg" width="100%">
+  <img src="./assets/architecture-dark.svg" width="100%" alt="ORCH has four layers. The CLI and TUI use the application services, domain models and infrastructure adapters.">
 </picture>
-
-<br/>
 
 <details>
 <summary><strong>Directory structure</strong></summary>
@@ -624,140 +405,94 @@ src/
 
 </details>
 
-<br/>
-
 ## Development
 
+In a source checkout, use `npm run tui` to open Studio with local settings. The end-to-end terminal test requires `expect`.
+
 ```bash
-npm run dev            # Run via tsx
-npm run build          # Build ESM + DTS
-npm test               # 2116 tests via Vitest
-npm run typecheck      # Strict TypeScript
+npm ci
+npm run tui
+npm run dev
+npm run build
+npm test
+npm run typecheck
+npm run test:e2e:tui
 ```
 
-<br/>
-
-<!-- Divider -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
+  <img src="./assets/divider-dark.svg" width="100%" alt="">
 </picture>
-
-<br/>
-
-## Community
-
-If ORCH saves you time — **[Star it on GitHub](https://github.com/oxgeneral/ORCH)** — it helps other founders find the project.
-
-- **Open an issue** if something breaks or could be better
-- **Submit a PR** — see [CONTRIBUTING.md](CONTRIBUTING.md)
-
-<br/>
-
-## Ship something with ORCH?
-
-> Using ORCH on a real project? [Share your setup](https://github.com/oxgeneral/ORCH/issues/new?title=Using+ORCH&body=Tell+us+about+your+setup) — we'd love to hear how it went.
-
-<br/>
-
-<!-- Divider -->
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
-</picture>
-
-<br/>
 
 ## FAQ
 
 <details>
-<summary><strong>Do I need a team to use ORCH?</strong></summary>
+<summary><strong>Can I start with a single agent?</strong></summary>
 
-<br/>
-
-No. **Solo founders are the primary users.** You + 2 agents is already a zero-human company. ORCH gives you auto-retry, state machine, dashboard, and token tracking even with a single agent. Start with one, scale to departments.
+Yes. Add one agent, create a task and follow its output in Studio. Teams are optional.
 
 </details>
 
 <details>
-<summary><strong>Will agents mess up my codebase?</strong></summary>
+<summary><strong>Where do agents edit my code?</strong></summary>
 
-<br/>
-
-No. Every agent works in an isolated git worktree on its own branch. Nothing touches `main` until you explicitly approve. Mandatory review step in the state machine. Scope overlap detection prevents conflicts before they happen.
+The default workspace mode is `worktree`. A Git worktree gives a task its own checkout. Projects can also use shared workspaces, where agents edit the same files. Check the [approval policy](#review-a-task) before running tasks.
 
 </details>
 
 <details>
-<summary><strong>Is this only for engineering?</strong></summary>
+<summary><strong>Can I use ORCH outside engineering?</strong></summary>
 
-<br/>
-
-No. The shell adapter runs any CLI tool — which means ORCH orchestrates any process. Engineering, editorial, sales, analytics, security, DevOps. **If it runs in a terminal, it's an employee.** Deploy `content-agency`, `data-lab`, or `sales-machine` with one command.
+Yes. Try the `content-agency`, `data-lab` or `sales-machine` templates, or use a shell agent to run a script you already have.
 
 </details>
 
 <details>
 <summary><strong>How much does it cost?</strong></summary>
 
-<br/>
-
-ORCH is open-source (MIT license). You pay only for the AI APIs you already use — Claude, Codex, etc. The TUI shows token costs per agent per run in real-time. Example: 5 agents, 6 tasks — **$4.20 in tokens**. No surprise bills.
+ORCH is free under the [MIT license](LICENSE). Your provider's usage fees or subscription still apply. Studio displays token counts when the adapter reports them.
 
 </details>
 
 <details>
-<summary><strong>What AI tools does it support?</strong></summary>
+<summary><strong>Which tools can I connect?</strong></summary>
 
-<br/>
-
-Eight adapters: **Claude Code**, **OpenCode** (Gemini, DeepSeek, any OpenRouter model), **Codex**, **Pi**, **Cursor**, **Grok**, **Antigravity**, and **Shell** (any CLI tool). Your API keys, your tools — ORCH coordinates them.
+[Choose an adapter](#adapters) for Claude Code, Codex, OpenCode, Pi, Cursor, Grok, Antigravity or a shell command. Different agents on one team can use different tools.
 
 </details>
 
 <details>
-<summary><strong>Can I run agents 24/7 on a server?</strong></summary>
+<summary><strong>Can I leave a team running on a server?</strong></summary>
 
-<br/>
-
-Yes. `orch serve` runs the orchestrator as a headless daemon — no TUI, structured JSON logs to stdout. Deploy with pm2, systemd, or any process manager. Add tasks from another terminal or machine — the daemon picks them up automatically. Graceful shutdown on SIGINT/SIGTERM.
+Yes. Use [headless mode](#headless-mode) with a process manager such as pm2 or systemd.
 
 </details>
 
 <details>
-<summary><strong>Is there a cloud component?</strong></summary>
+<summary><strong>Where does ORCH store project data?</strong></summary>
 
-<br/>
-
-None. Zero cloud. All state in `.orchestry/` — plain YAML, JSON, JSONL files. No signup, no account, no data leaves your machine.
+ORCH writes YAML, JSON and JSONL files under `.orchestry/`. It requires no separate database or hosted ORCH account. The tools you connect may send data to their own providers.
 
 </details>
 
-<details>
-<summary><strong>How is this different from Paperclip?</strong></summary>
+## Community
 
-<br/>
+[Report an issue](https://github.com/oxgeneral/ORCH/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Share your setup](https://github.com/oxgeneral/ORCH/issues/new?title=Using+ORCH&amp;body=Tell+us+about+your+setup)
 
-Paperclip needs PostgreSQL, a web server, and cloud setup. ORCH needs `npm install`. Same vision — zero-human companies — but ORCH is the hacker's version: terminal-first, file-based, zero infrastructure, MIT licensed.
+<p align="center">
+  <a href="https://github.com/oxgeneral/ORCH"><img src="https://img.shields.io/github/stars/oxgeneral/ORCH?style=flat&amp;label=stars&amp;labelColor=302943&amp;color=ffd077" alt="GitHub stars"></a>
+</p>
 
-</details>
-
-<br/>
-
-<!-- Divider -->
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./assets/divider-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="./assets/divider-light.svg">
-  <img alt="" src="./assets/divider-dark.svg" width="100%">
+  <img src="./assets/divider-dark.svg" width="100%" alt="">
 </picture>
 
-<br/>
-
 <p align="center">
-  <a href="LICENSE"><strong>MIT</strong></a> — build whatever you want.<br/>
-  <sub>This is how zero-human engineering teams start.</sub>
+  <a href="https://www.orch.one/"><strong>orch.one</strong></a> &nbsp;·&nbsp;
+  <a href="CHANGELOG.md">Changelog</a> &nbsp;·&nbsp;
+  <a href="LICENSE">MIT license</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Back to quick start ↑</a>
 </p>
-
-<br/>

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="320" viewBox="0 0 440 320" role="img" aria-label="Agent adapters and their CLI names">
+  <title>Agent adapters and their CLI names</title>
+  <rect x="0" y="0" width="440" height="320" rx="15" fill="#f3edff" />
+  <path d="M16 83H424M16 160H424M16 237H424M220 18V302" stroke="#cfc1e8" stroke-width="1" fill="none" />
+    <g transform="translate(40 44)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ffd077" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -11V11M-11 0H11M-8 -8L8 8M-8 8L8 -8M-10 -4L10 4M-4 10L4 -10" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="72" y="43" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Claude Code</text>
+    <text x="72" y="66" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >claude</text>
+    <g transform="translate(255 44)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#56ebdf" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-5 -5L-10 0 -5 5M5 -5L10 0 5 5M2 -9L-2 9" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="287" y="43" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Codex</text>
+    <text x="287" y="66" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >codex</text>
+    <g transform="translate(40 121)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#c6a5ff" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-8 -9H8V9H-8ZM-3 -3H3V5H-3Z" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="72" y="120" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >OpenCode</text>
+    <text x="72" y="143" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >opencode</text>
+    <g transform="translate(255 121)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ff95d0" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -6H10M-4 -6V2Q-4 8 -8 8M5 -6V4Q5 8 9 8" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="287" y="120" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Pi</text>
+    <text x="287" y="143" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >pi</text>
+    <g transform="translate(40 198)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#c6a5ff" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-9 -9L10 -1 2 2 -1 10Z" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="72" y="197" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Cursor</text>
+    <text x="72" y="220" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >cursor</text>
+    <g transform="translate(255 198)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ff95d0" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M7 -6A9 9 0 1 0 9 0M-2 1L10 -10M-11 11L-6 6" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="287" y="197" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Grok</text>
+    <text x="287" y="220" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >grok</text>
+    <g transform="translate(40 275)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ffd077" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 7C-4 5 -4 -9 0 -9S4 5 11 7" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="72" y="274" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Antigravity</text>
+    <text x="72" y="297" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >antigravity</text>
+    <g transform="translate(255 275)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#56ebdf" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -6L-4 0 -10 6M1 6H10" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="287" y="274" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#261941" >Shell</text>
+    <text x="287" y="297" font-family="Menlo, Consolas, monospace" font-size="16" font-weight="400" fill="#55466f" >shell</text>
+</svg>
