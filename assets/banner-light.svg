@@ -1,70 +1,83 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 200" width="840" height="200">
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="228" viewBox="0 0 840 228" role="img" aria-label="ORCH — AI agent orchestration">
+  <title>ORCH — AI agent orchestration</title>
   <defs>
-    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#fafaf8"/>
-      <stop offset="100%" stop-color="#f5f5f0"/>
-    </linearGradient>
-    <linearGradient id="amber-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#d97706"/>
-      <stop offset="100%" stop-color="#f59e0b"/>
-    </linearGradient>
-    <linearGradient id="amber-shimmer" x1="-100%" y1="0%" x2="0%" y2="0%">
-      <stop offset="0%" stop-color="#d97706"/>
-      <stop offset="50%" stop-color="#f59e0b"/>
-      <stop offset="100%" stop-color="#d97706"/>
-      <animate attributeName="x1" values="-100%;100%;-100%" dur="6s" repeatCount="indefinite"/>
-      <animate attributeName="x2" values="0%;200%;0%" dur="6s" repeatCount="indefinite"/>
-    </linearGradient>
-    <filter id="glow-amber" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="50" result="blur"/>
-      <feComposite in="blur" operator="over"/>
-    </filter>
-    <filter id="glow-sm" x="-50%" y="-50%" width="200%" height="200%">
-      <feGaussianBlur stdDeviation="8" result="blur"/>
-      <feComposite in="blur" operator="over"/>
-    </filter>
-    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
-      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#000000" stroke-opacity="0.03" stroke-width="0.5"/>
+    <linearGradient id="canvas" x2="1" y2="1"><stop offset="0" stop-color="#f5f1ff" stop-opacity="1"/><stop offset="1" stop-color="#dfceff" stop-opacity="1"/></linearGradient>
+    <linearGradient id="type" x2="1" y2="1"><stop offset="0" stop-color="#36225a" stop-opacity="1"/><stop offset="1" stop-color="#211633" stop-opacity="1"/></linearGradient>
+    <linearGradient id="prism" x2="1" y2="1"><stop offset="0" stop-color="#f2dcff" stop-opacity="1"/><stop offset="1" stop-color="#ac7bff" stop-opacity="1"/></linearGradient>
+    <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.05" fill="#8363ac"/>
     </pattern>
+    <clipPath id="crop"><rect x="0" y="0" width="840" height="228" rx="18" fill="white" /></clipPath>
   </defs>
-
-  <!-- Background -->
-  <rect width="840" height="200" fill="url(#bg)"/>
-  <rect width="840" height="200" fill="url(#grid)"/>
-
-  <!-- Ambient glow orbs -->
-  <ellipse cx="180" cy="100" rx="200" ry="200" fill="#f59e0b" opacity="0.05" filter="url(#glow-amber)">
-    <animate attributeName="cx" values="180;220;160;180" dur="12s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0.05;0.08;0.05" dur="8s" repeatCount="indefinite"/>
-  </ellipse>
-  <ellipse cx="660" cy="100" rx="180" ry="180" fill="#ffaf00" opacity="0.04" filter="url(#glow-amber)">
-    <animate attributeName="cx" values="660;640;680;660" dur="10s" repeatCount="indefinite"/>
-  </ellipse>
-
-  <!-- Diamond logo -->
-  <g transform="translate(420, 60)">
-    <polygon points="0,-32 32,0 0,32 -32,0" fill="url(#amber-grad)" opacity="0.95">
-      <animate attributeName="opacity" values="0.95;1;0.95" dur="4s" repeatCount="indefinite"/>
-    </polygon>
-    <polygon points="0,-20 20,0 0,20 -20,0" fill="#fcd34d" opacity="0.35"/>
-    <circle cx="0" cy="0" r="24" fill="#f59e0b" opacity="0.1" filter="url(#glow-sm)">
-      <animate attributeName="opacity" values="0.1;0.2;0.1" dur="4s" repeatCount="indefinite"/>
-    </circle>
+  <g clip-path="url(#crop)">
+    <rect x="0" y="0" width="840" height="228" rx="18" fill="url(#canvas)" />
+    <rect x="0" y="0" width="840" height="228" rx="0" fill="url(#grid)" opacity=".22"/>
+    <!-- One task stream splits into three parallel agents. -->
+    <g>
+      <path d="M484 114H514C567 114 540 42 600 42H686Q708 42 725 25L767 -17" stroke="#169c9b" stroke-width="11" fill="none" transform="translate(0 4)"/>
+      <path d="M484 114H514C567 114 540 42 600 42H686Q708 42 725 25L767 -17" stroke="#56ebdf" stroke-width="10" fill="none" />
+      <path d="M484 114H514C567 114 540 42 600 42H686Q708 42 725 25L767 -17" stroke="#fff" stroke-width="2" fill="none" transform="translate(0 -3)" opacity=".42"/>
+      <path d="M484 114H514C567 114 540 42 600 42H686Q708 42 725 25L767 -17" stroke="white" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="18 650" stroke-dashoffset="35">
+        <animate attributeName="stroke-dashoffset" from="35" to="-545" begin="0.15s" dur="3.3s" fill="freeze"/>
+      </path>
+    </g>
+    <g>
+      <path d="M482 114H712C770 114 758 69 810 69H860" stroke="#c47739" stroke-width="11" fill="none" transform="translate(0 4)"/>
+      <path d="M482 114H712C770 114 758 69 810 69H860" stroke="#ffd077" stroke-width="10" fill="none" />
+      <path d="M482 114H712C770 114 758 69 810 69H860" stroke="#fff" stroke-width="2" fill="none" transform="translate(0 -3)" opacity=".42"/>
+      <path d="M482 114H712C770 114 758 69 810 69H860" stroke="white" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="18 650" stroke-dashoffset="35">
+        <animate attributeName="stroke-dashoffset" from="35" to="-545" begin="0.5s" dur="3.3s" fill="freeze"/>
+      </path>
+    </g>
+    <g>
+      <path d="M484 114H514C567 114 540 186 600 186H728Q751 186 769 169L790 148Q804 134 830 134H860" stroke="#bc4e9a" stroke-width="11" fill="none" transform="translate(0 4)"/>
+      <path d="M484 114H514C567 114 540 186 600 186H728Q751 186 769 169L790 148Q804 134 830 134H860" stroke="#ff95d0" stroke-width="10" fill="none" />
+      <path d="M484 114H514C567 114 540 186 600 186H728Q751 186 769 169L790 148Q804 134 830 134H860" stroke="#fff" stroke-width="2" fill="none" transform="translate(0 -3)" opacity=".42"/>
+      <path d="M484 114H514C567 114 540 186 600 186H728Q751 186 769 169L790 148Q804 134 830 134H860" stroke="white" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="18 650" stroke-dashoffset="35">
+        <animate attributeName="stroke-dashoffset" from="35" to="-545" begin="0.9s" dur="3.3s" fill="freeze"/>
+      </path>
+    </g>
+    <g transform="translate(481 114)">
+      <path fill="#8155bf" stroke="#1b1234" stroke-width="3" d="M-39 0 0-39 39 0V7L0 46 -39 7Z"/>
+      <path fill="url(#prism)" stroke="#211b34" stroke-width="3" d="M-39 0 0-39 39 0 0 39Z"/>
+      <path fill="#fff" opacity=".65" d="M-34 0 0-34 0-20Z"/>
+      <path fill="#24183d" d="M-18 0 0-18 18 0 0 18Z"/>
+      <path fill="#e1c3ff" d="M-7 0 0-7 7 0 0 7Z"/>
+    </g>
+    <g transform="translate(632 42)">
+      <rect x="-42" y="-25" width="84" height="58" rx="10" fill="#150e2c" opacity=".32" transform="translate(3 5)"/>
+      <rect x="-42" y="-26" width="84" height="58" rx="10" fill="#158c96" stroke="#201636" stroke-width="2.6"/>
+      <rect x="-42" y="-29" width="84" height="55" rx="9" fill="#56ebdf" stroke="#201636" stroke-width="2.6"/>
+      <rect x="-35" y="-15" width="70" height="33" rx="4" fill="#291e43" />
+      <circle cx="-32" cy="-22" r="2.1" fill="#211b34"/><circle cx="-25" cy="-22" r="2.1" fill="#211b34"/><circle cx="-18" cy="-22" r="2.1" fill="#211b34"/>
+      <g transform="translate(0 1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-13 -6L-6 1 -13 8M0 8H12" stroke="#56ebdf" stroke-width="3.8" fill="none" /></g>
+    </g>
+    <g transform="translate(699 114)">
+      <rect x="-42" y="-25" width="84" height="58" rx="10" fill="#150e2c" opacity=".32" transform="translate(3 5)"/>
+      <rect x="-42" y="-26" width="84" height="58" rx="10" fill="#bf743f" stroke="#201636" stroke-width="2.6"/>
+      <rect x="-42" y="-29" width="84" height="55" rx="9" fill="#ffd077" stroke="#201636" stroke-width="2.6"/>
+      <rect x="-35" y="-15" width="70" height="33" rx="4" fill="#291e43" />
+      <circle cx="-32" cy="-22" r="2.1" fill="#211b34"/><circle cx="-25" cy="-22" r="2.1" fill="#211b34"/><circle cx="-18" cy="-22" r="2.1" fill="#211b34"/>
+      <g transform="translate(0 1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -6L-17 1 -10 8M10 -6L17 1 10 8M3 -8L-3 10" stroke="#ffd077" stroke-width="3.8" fill="none" /></g>
+    </g>
+    <g transform="translate(632 186)">
+      <rect x="-42" y="-25" width="84" height="58" rx="10" fill="#150e2c" opacity=".32" transform="translate(3 5)"/>
+      <rect x="-42" y="-26" width="84" height="58" rx="10" fill="#ae488e" stroke="#201636" stroke-width="2.6"/>
+      <rect x="-42" y="-29" width="84" height="55" rx="9" fill="#ff95d0" stroke="#201636" stroke-width="2.6"/>
+      <rect x="-35" y="-15" width="70" height="33" rx="4" fill="#291e43" />
+      <circle cx="-32" cy="-22" r="2.1" fill="#211b34"/><circle cx="-25" cy="-22" r="2.1" fill="#211b34"/><circle cx="-18" cy="-22" r="2.1" fill="#211b34"/>
+      <g transform="translate(0 1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 0L-3 8 11 -7" stroke="#ff95d0" stroke-width="3.8" fill="none" /></g>
+    </g>
+    <path transform="translate(477 39) scale(1.1)" fill="#7140bf" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12"/>
+    <path transform="translate(501 51) scale(0.5)" fill="#7140bf" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12"/>
+    <path transform="translate(784 106) scale(0.8)" fill="#b02d73" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12"/>
+    <path transform="translate(533 194) scale(0.7)" fill="#00756f" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12"/>
+    <path transform="translate(802 30) scale(0.6)" fill="#945300" d="M0 -12Q1 -1 11 0Q1 1 0 12Q-1 1 -11 0Q-1 -1 0 -12"/>
+    <g transform="translate(45 52)" fill-rule="evenodd">
+      <path fill="#9670dc" transform="translate(0 8)" d="M0 17 17 0H63L80 17V65L63 82H17L0 65ZM24 25V57L29 62H51L56 57V25L51 20H29ZM90 0H155L170 15V40L158 52L175 82H147L132 55H114V82H90ZM114 19V37H142L146 33V23L142 19ZM196 0H246L262 16V33H238V25L233 20H208L203 25V57L208 62H233L238 57V49H262V66L246 82H196L179 65V17L196 0ZM273 0H297V30H330V0H354V82H330V52H297V82H273Z"/>
+      <path fill="#bb97f4" transform="translate(0 5)" d="M0 17 17 0H63L80 17V65L63 82H17L0 65ZM24 25V57L29 62H51L56 57V25L51 20H29ZM90 0H155L170 15V40L158 52L175 82H147L132 55H114V82H90ZM114 19V37H142L146 33V23L142 19ZM196 0H246L262 16V33H238V25L233 20H208L203 25V57L208 62H233L238 57V49H262V66L246 82H196L179 65V17L196 0ZM273 0H297V30H330V0H354V82H330V52H297V82H273Z"/>
+      <path fill="url(#type)" d="M0 17 17 0H63L80 17V65L63 82H17L0 65ZM24 25V57L29 62H51L56 57V25L51 20H29ZM90 0H155L170 15V40L158 52L175 82H147L132 55H114V82H90ZM114 19V37H142L146 33V23L142 19ZM196 0H246L262 16V33H238V25L233 20H208L203 25V57L208 62H233L238 57V49H262V66L246 82H196L179 65V17L196 0ZM273 0H297V30H330V0H354V82H330V52H297V82H273Z"/>
+    </g>
+    <text x="48" y="180" font-family="Menlo, Consolas, monospace" font-size="21" font-weight="700" fill="#7140bf" letter-spacing="2.9">AI AGENT ORCHESTRATION</text>
   </g>
-
-  <!-- Title -->
-  <text x="420" y="140" text-anchor="middle" font-family="'Segoe UI', Arial, Helvetica, sans-serif"
-        font-size="56" font-weight="800" fill="url(#amber-shimmer)" letter-spacing="12">
-    ORCH
-  </text>
-
-  <!-- Animated underline -->
-  <rect x="350" y="155" width="140" height="1.5" fill="#d97706" rx="0.75" opacity="0.5">
-    <animate attributeName="width" values="100;180;100" dur="5s" repeatCount="indefinite"/>
-    <animate attributeName="x" values="370;330;370" dur="5s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0.3;0.7;0.3" dur="5s" repeatCount="indefinite"/>
-  </rect>
-
-  <!-- Top border accent -->
-  <rect x="0" y="0" width="840" height="2" fill="url(#amber-shimmer)" opacity="0.7"/>
 </svg>

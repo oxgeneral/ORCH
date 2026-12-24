@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="326" viewBox="0 0 440 326" role="img" aria-label="ORCH codebase — four layers">
+  <title>ORCH codebase — four layers</title>
+  <rect x="0" y="0" width="440" height="326" rx="15" fill="#f3edff" />
+  <path d="M39 52V268" stroke="#cfc1e8" stroke-width="3" fill="none" />
+    <g transform="translate(39 52)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#c6a5ff" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-11 -8H11V6H-11ZM0 6V10M-5 10H5" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="75" y="49" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#261941" >Interfaces</text>
+    <text x="75" y="72" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#55466f" >Commander.js CLI  ·  Ink + React TUI</text>
+    <g transform="translate(39 126)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#56ebdf" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-6 -7V8M-6 5C-6 -2 6 4 6 -6M-6 -7a2 2 0 1 1 .1 0M6 -6a2 2 0 1 1 .1 0M-6 11a2 2 0 1 1 .1 0" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="75" y="123" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#261941" >Application</text>
+    <text x="75" y="146" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#55466f" >Orchestrator  ·  Services  ·  Event bus</text>
+    <g transform="translate(39 200)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ff95d0" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M0 -10L10 0 0 10 -10 0Z M0 -2L2 0 0 2 -2 0Z" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="75" y="197" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#261941" >Domain</text>
+    <text x="75" y="220" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#55466f" >Tasks  ·  Agents  ·  Goals  ·  Transitions</text>
+    <g transform="translate(39 274)">
+      <rect x="-19" y="-16" width="38" height="36" rx="8" fill="#c3acce" />
+      <rect x="-19" y="-19" width="38" height="36" rx="8" fill="#ffd077" />
+      <g transform="translate(0 -1)" stroke-linecap="round" stroke-linejoin="round"><path d="M-10 -4L0 -10 10 -4 0 2Z M-10 1L0 7 10 1M-10 6L0 12 10 6" stroke="#211b34" stroke-width="2.7" fill="none" /></g>
+    </g>
+    <text x="75" y="271" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="700" fill="#261941" >Infrastructure</text>
+    <text x="75" y="294" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" fill="#55466f" >Adapters  ·  Storage  ·  Git worktrees</text>
+</svg>
