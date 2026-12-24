@@ -15,7 +15,7 @@
   <a href="https://www.orch.one/"><img src="https://img.shields.io/badge/website-orch.one-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="Website" /></a>&nbsp;
   <a href="https://www.npmjs.com/package/@oxgeneral/orch"><img src="https://img.shields.io/npm/v/@oxgeneral/orch?style=for-the-badge&color=f59e0b&labelColor=0a0a0a" alt="npm" /></a>&nbsp;
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="MIT License" /></a>&nbsp;
-  <a href="#development"><img src="https://img.shields.io/badge/tests-2105%20passing-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="Tests" /></a>
+  <a href="#development"><img src="https://img.shields.io/badge/tests-2114%20passing-f59e0b?style=for-the-badge&labelColor=0a0a0a" alt="Tests" /></a>
 </p>
 
 <br/>
@@ -569,8 +569,13 @@ orch serve --once                  # CI/CD: process and exit
 orch status                        # Quick overview
 orch logs <run-id>                 # View run logs
 orch tui                           # Command center (TUI)
+orch tui --local                   # Studio with project-local preferences
 orch config edit                   # Open in $EDITOR
 ```
+
+Studio shows tasks and live activity side by side. Press `Enter` for details, `+` or `-` to resize the panels, and `M` to maximize. Press `?` for shortcuts. Existing installations keep their saved palette. Use `/config palette studio` inside the TUI to switch.
+
+Run `orch tui --local` to keep changes in `.orchestry/tui.local.yml`. The first local session starts with Studio and inherits your global activity filter and notification settings. Local mode skips global CLI updates and starts watch mode as usual. From a source checkout, `npm run tui` runs the same command using local source files.
 
 </details>
 
@@ -626,7 +631,7 @@ src/
 ```bash
 npm run dev            # Run via tsx
 npm run build          # Build ESM + DTS
-npm test               # 2107 tests via Vitest
+npm test               # 2116 tests via Vitest
 npm run typecheck      # Strict TypeScript
 ```
 

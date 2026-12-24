@@ -61,7 +61,7 @@ describe('Pi agent — TUI lifecycle', () => {
     const initial = lastFrame()!;
     expect(initial).toContain('Create hello.md via pi');
     expect(initial).toContain('!!!'); // P1 priority indicator
-    expect(initial).toContain('TODO');
+    expect(initial).toContain('QUEUED');
 
     // ── Switch to Agents tab (A) — pi-bot visible with `pi` adapter chip ──
     stdin.write('a');

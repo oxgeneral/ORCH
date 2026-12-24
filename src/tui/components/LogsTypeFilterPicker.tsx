@@ -7,7 +7,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { tuiColors, LIGHT_RULE, DOT } from '../colors.js';
+import { tuiColors, DOT } from '../colors.js';
+import { FilterRow, PanelHeading } from './Activity.js';
 
 type MsgType = 'system' | 'lifecycle' | 'output' | 'tool' | 'result' | 'error' | 'file' | 'info';
 
@@ -141,14 +142,9 @@ const LogsTypeFilterPicker = React.memo(function LogsTypeFilterPicker({
   const totalSelected = allSelected ? ALL_TYPES.length : draft.size;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={tuiColors.amber} paddingX={1}>
-      {/* Header */}
-      <Box gap={1}>
-        <Text color={tuiColors.amber} bold>{' \u25C8 Type Filter'}</Text>
-        <Text color={tuiColors.dim}>{DOT} {totalSelected}/{ALL_TYPES.length} selected</Text>
-      </Box>
-      <Text color={tuiColors.ghost}>{LIGHT_RULE.repeat(36)}</Text>
-
+    <Box flexDirection="column">
+      <PanelHeading title="Type Filter" hint={totalSelected + '/' + ALL_TYPES.length + ' selected'} />
+      <Box height={1} />
       {/* Type list */}
       {ALL_TYPES.map((type, idx) => {
         const isCursor = idx === cursor;
@@ -157,28 +153,13 @@ const LogsTypeFilterPicker = React.memo(function LogsTypeFilterPicker({
         const typeColor = tuiColors[TYPE_COLOR_KEYS[type]];
 
         return (
-          <Box key={type} gap={0}>
-            <Text color={isCursor ? tuiColors.amber : tuiColors.ghost}>
-              {isCursor ? ' \u25B8 ' : '   '}
-            </Text>
-            <Text color={isChecked ? tuiColors.green : tuiColors.ghost}>
-              {isChecked ? '[\u2713]' : '[ ]'}
-            </Text>
-            <Text color={isCursor ? typeColor : tuiColors.dim}>
-              {' '}{TYPE_ICONS[type]}{' '}
-            </Text>
-            <Text color={isCursor ? typeColor : (isChecked ? tuiColors.silver : tuiColors.dim)} bold={isCursor}>
-              {TYPE_LABELS[type]}
-            </Text>
-            {count > 0 && (
-              <Text color={tuiColors.dim}> {DOT}{count}</Text>
-            )}
-          </Box>
+          <FilterRow key={type} active={isCursor} checked={isChecked} color={typeColor} count={count}
+            label={TYPE_ICONS[type] + ' ' + TYPE_LABELS[type]} />
         );
       })}
 
       {/* Presets */}
-      <Text color={tuiColors.ghost}>{LIGHT_RULE.repeat(36)}</Text>
+      <Box height={1} />
       <Box gap={0}>
         <Text color={tuiColors.dim}>{' '}</Text>
         {PRESETS.map((p, i) => (

@@ -138,7 +138,9 @@ describe('TUI endurance: detail truncation', () => {
 
     const frame = lastFrame()!;
     // Summary is error.slice(0, 150) from formatEvent — partial X string must appear
-    expect(frame).toContain('X'.repeat(60));
+    // The Studio activity column wraps this summary over two terminal lines.
+    expect(frame.match(/X/g)?.length).toBeGreaterThanOrEqual(60);
+    expect(frame.match(/X/g)?.length).toBeLessThanOrEqual(150);
     // Full 10 KB content must NOT be dumped into the rendered frame
     // Terminal line width (~80 chars) and detail truncation both limit what appears
     expect(frame.length).toBeLessThan(8 * 1024);

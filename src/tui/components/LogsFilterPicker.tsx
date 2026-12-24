@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Box, Text, useInput } from 'ink';
-import { tuiColors, LIGHT_RULE, DOT } from '../colors.js';
+import { tuiColors, DOT } from '../colors.js';
+import { FilterRow, PanelHeading } from './Activity.js';
 
 export interface LogsFilterPickerProps {
   agents: ReadonlyArray<{ id: string; name: string }>;
@@ -95,14 +96,9 @@ const LogsFilterPicker = React.memo(function LogsFilterPicker({
   const totalSelected = draft.size === 0 ? agents.length : draft.size;
 
   return (
-    <Box flexDirection="column" borderStyle="round" borderColor={tuiColors.amber} paddingX={1}>
-      {/* Header */}
-      <Box gap={1}>
-        <Text color={tuiColors.amber} bold>{' \u25C8 Agent Filter'}</Text>
-        <Text color={tuiColors.dim}>{DOT} {totalSelected}/{agents.length} selected</Text>
-      </Box>
-      <Text color={tuiColors.ghost}>{LIGHT_RULE.repeat(36)}</Text>
-
+    <Box flexDirection="column">
+      <PanelHeading title="Agent Filter" hint={totalSelected + '/' + agents.length + ' selected'} />
+      <Box height={1} />
       {/* Agent list */}
       {visibleAgents.map((agent, vi) => {
         const realIdx = vi + scrollOffset;
@@ -112,20 +108,7 @@ const LogsFilterPicker = React.memo(function LogsFilterPicker({
         const count = msgCounts.get(agent.id) ?? 0;
 
         return (
-          <Box key={agent.id} gap={0}>
-            <Text color={isCursor ? tuiColors.amber : tuiColors.ghost}>
-              {isCursor ? ' \u25B8 ' : '   '}
-            </Text>
-            <Text color={isChecked ? tuiColors.green : tuiColors.ghost}>
-              {isChecked ? '[\u2713]' : '[ ]'}
-            </Text>
-            <Text color={isCursor ? ac : (isChecked ? tuiColors.silver : tuiColors.dim)} bold={isCursor}>
-              {' '}{agent.name}
-            </Text>
-            {count > 0 && (
-              <Text color={tuiColors.dim}> {DOT}{count}</Text>
-            )}
-          </Box>
+          <FilterRow key={agent.id} active={isCursor} checked={isChecked} color={ac} count={count} label={agent.name} />
         );
       })}
 
@@ -138,7 +121,7 @@ const LogsFilterPicker = React.memo(function LogsFilterPicker({
       )}
 
       {/* Footer */}
-      <Text color={tuiColors.ghost}>{LIGHT_RULE.repeat(36)}</Text>
+      <Box height={1} />
       <Text color={tuiColors.dim}>
         {' Space toggle'} {DOT} {'a all'} {DOT} {'Enter confirm'} {DOT} {'Esc cancel'}
       </Text>

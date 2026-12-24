@@ -32,6 +32,9 @@ const NAVIGATION: ShortcutEntry[] = [
   { key: 'T',                label: 'Tasks tab' },
   { key: 'A',                label: 'Agents tab' },
   { key: 'L',                label: 'Logs tab' },
+  { key: 'G',                label: 'Group tasks' },
+  { key: 'F',                label: 'Filter' },
+  { key: 'M  +/-',           label: 'Max / resize' },
 ];
 
 const ACTIONS: ShortcutEntry[] = [
@@ -59,7 +62,7 @@ const COMMANDS: ShortcutEntry[] = [
 
 /* ── Layout constants ───────────────────────────── */
 
-const KEY_PAD = 10;
+const KEY_PAD = 9;
 const COL_W = 22;
 
 function fmtDivider(title: string): string {
@@ -76,9 +79,8 @@ export interface HelpOverlayProps {
 }
 
 export const HelpOverlay = React.memo(function HelpOverlay({ width, height }: HelpOverlayProps) {
-  // Box: ╭ + content + ╮. Content = 3 cols × COL_W + 2 separators (3 each) + 2 margins
-  const innerW = COL_W * 3 + 3 + 3 + 2; // 80
-  const boxW = innerW + 2; // +2 for left/right border chars = 82
+  const innerW = COL_W * 3 + 3 + 3 + 2;
+  const boxW = innerW + 2;
   const hLine = lightRule(boxW - 2);
 
   const titleText = 'KEYBOARD SHORTCUTS';
@@ -92,6 +94,25 @@ export const HelpOverlay = React.memo(function HelpOverlay({ width, height }: He
   const maxRows = Math.max(NAVIGATION.length, ACTIONS.length, COMMANDS.length);
   const totalH = maxRows + 10;
   const topMargin = Math.max(0, Math.floor((height - totalH) / 2));
+
+  if (width < boxW) {
+    return <Box flexDirection="column" width={width} height={height} overflow="hidden">
+      <Text bold color={tuiColors.white}>{titleText}</Text>
+      <Box>
+        {[NAVIGATION, ACTIONS].map((column, i) => (
+          <Box key={i} width="50%" flexDirection="column">
+            <Text bold color={tuiColors.amber}>{i ? 'ACTIONS' : 'NAVIGATION'}</Text>
+            {column.map(({ key, label }) => <Text key={label} wrap="truncate" color={tuiColors.silver}>
+              <Text bold color={tuiColors.white}>{key.padEnd(i ? 3 : KEY_PAD)}</Text>{label}
+            </Text>)}
+          </Box>
+        ))}
+      </Box>
+      <Text bold color={tuiColors.amber}>COMMANDS</Text>
+      <Text color={tuiColors.silver}>{COMMANDS.map(c => c.key).join('  ')}</Text>
+      <Text color={tuiColors.dim}>{footerText}</Text>
+    </Box>;
+  }
 
   // Build row data
   const rows: React.ReactNode[] = [];
@@ -153,7 +174,7 @@ export const HelpOverlay = React.memo(function HelpOverlay({ width, height }: He
       {/* Top border */}
       <Text color={tuiColors.amber}>{TL}{hLine}{TR}</Text>
 
-      {emptyRow('e1')}
+      {height >= 16 && emptyRow('e1')}
 
       {/* Title */}
       <Text>
@@ -164,7 +185,7 @@ export const HelpOverlay = React.memo(function HelpOverlay({ width, height }: He
         <Text color={tuiColors.amber}>{V}</Text>
       </Text>
 
-      {emptyRow('e2')}
+      {height >= 17 && emptyRow('e2')}
 
       {/* Section dividers */}
       <Text>
@@ -179,12 +200,12 @@ export const HelpOverlay = React.memo(function HelpOverlay({ width, height }: He
         <Text color={tuiColors.amber}>{V}</Text>
       </Text>
 
-      {emptyRow('e3')}
+      {height >= 18 && emptyRow('e3')}
 
       {/* Shortcut rows */}
       {rows}
 
-      {emptyRow('e4')}
+      {height >= 19 && emptyRow('e4')}
 
       {/* Footer */}
       <Text>
@@ -195,7 +216,7 @@ export const HelpOverlay = React.memo(function HelpOverlay({ width, height }: He
         <Text color={tuiColors.amber}>{V}</Text>
       </Text>
 
-      {emptyRow('e5')}
+      {height >= 20 && emptyRow('e5')}
 
       {/* Bottom border */}
       <Text color={tuiColors.amber}>{BL}{hLine}{BR}</Text>

@@ -9,7 +9,7 @@
 
 import { describe, it, expect, afterEach } from 'vitest';
 import React from 'react';
-import { render } from 'ink-testing-library';
+import { cleanup, render } from 'ink-testing-library';
 import { HelpOverlay } from '../../../src/tui/components/HelpOverlay.js';
 import { resolveSuggestions, resolveCompletion, CommandHistory } from '../../../src/tui/commandBar.js';
 import { CommandBar } from '../../../src/tui/components/CommandBar.js';
@@ -17,7 +17,7 @@ import { App } from '../../../src/tui/App.js';
 import { DEFAULT_STATE } from '../../../src/domain/state.js';
 import { _resetAnimTick } from '../../../src/tui/components/useAnimTick.js';
 
-afterEach(() => { _resetAnimTick(); });
+afterEach(() => { cleanup(); _resetAnimTick(); });
 
 /* ── HelpOverlay — structure ─────────────────────────── */
 

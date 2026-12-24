@@ -12,6 +12,7 @@ import { Box, Text, useInput } from 'ink';
 import { tuiColors, LIGHT_RULE } from '../colors.js';
 import { useTextInput } from '../hooks/useTextInput.js';
 import { TextInput } from './TextInput.js';
+import { PanelHeading, linesOf } from './Activity.js';
 
 /** Option in a select step */
 export interface SelectOption {
@@ -722,8 +723,10 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
   const maxW = Math.max(20, width - 6);
   const progressText = `${currentStep + 1}/${totalSteps}`;
 
-  // Visible height for options (subtract header lines)
-  const optionsH = Math.max(2, height - 4);
+  // Reserve the header, prompt, optional guidance and wrapped keyboard hints.
+  const guidance = step.description ? linesOf(step.description, maxW).length : 0;
+  const optionsH = Math.max(1, height - 5 - guidance - Number(!!visibleError)
+    - Number(enterBlockHint) - Number(step.type === 'multiselect' && multiSelected.size > 0));
   // Scroll options if needed
   let optScrollStart = 0;
   if (clampedSelectIndex >= optionsH) {
@@ -732,13 +735,8 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
   const visibleOptions = options.slice(optScrollStart, optScrollStart + optionsH);
 
   return (
-    <Box flexDirection="column" paddingX={2}>
-      {/* Header: title + progress */}
-      <Box>
-        <Text color={tuiColors.amber} bold>{title}</Text>
-        <Text color={tuiColors.ghost}>{' '}{LIGHT_RULE}{LIGHT_RULE}{' '}</Text>
-        <Text color={tuiColors.dim}>step {progressText}</Text>
-      </Box>
+    <Box flexDirection="column" width={width} height={height} overflow="hidden">
+      <PanelHeading title={title} hint={`step ${progressText}`} />
 
       {/* Progress dots */}
       <Box>
@@ -766,7 +764,7 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
 
       {/* Text input with cursor — unified component */}
       {step.type === 'text' && (
-        <Box flexDirection="column" paddingLeft={2}>
+        <Box flexDirection="column" paddingLeft={2} backgroundColor={tuiColors.neutralBg}>
           <TextInput
             cursor={textHook.cursor}
             width={maxW - 4}
@@ -781,7 +779,7 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
 
       {/* Suggestion list below text input */}
       {step.type === 'text' && suggestions.length > 0 && filteredSuggestions.length > 0 && (() => {
-        const sugH = Math.max(2, height - 6);
+        const sugH = Math.max(1, optionsH - 2);
         let sugScrollStart = 0;
         if (browsingSuggestions && clampedSuggestionIdx >= sugH) {
           sugScrollStart = clampedSuggestionIdx - sugH + 1;
@@ -797,15 +795,15 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
               const realIdx = i + sugScrollStart;
               const isSelected = browsingSuggestions && realIdx === clampedSuggestionIdx;
               return (
-                <Box key={sug.value}>
-                  <Text color={isSelected ? tuiColors.amber : tuiColors.ghost}>
+                <Box key={sug.value} height={1} flexShrink={0} backgroundColor={isSelected ? tuiColors.amber : undefined}>
+                  <Text color={isSelected ? tuiColors.solidText : tuiColors.ghost}>
                     {isSelected ? '  \u25B8 ' : '    '}
                   </Text>
-                  <Text color={isSelected ? tuiColors.white : tuiColors.silver} bold={isSelected}>
+                  <Text color={isSelected ? tuiColors.solidText : tuiColors.silver} bold={isSelected} wrap="truncate">
                     {sug.label}
                   </Text>
                   {sug.hint && (
-                    <Text color={tuiColors.dim} wrap="truncate">{' '}{LIGHT_RULE} {sug.hint.replace(/\n/g, ' ')}</Text>
+                    <Text color={isSelected ? tuiColors.solidText : tuiColors.dim} wrap="truncate">{' '}{LIGHT_RULE} {sug.hint.replace(/\n/g, ' ')}</Text>
                   )}
                 </Box>
               );
@@ -816,7 +814,7 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
 
       {/* Textarea (multiline editor with visual wrapping) */}
       {step.type === 'textarea' && (() => {
-        const taVisibleH = Math.max(3, height - 6);
+        const taVisibleH = Math.max(1, optionsH - 1);
         let taScrollStart = 0;
         if (taCursorVisualRow >= taVisibleH) {
           taScrollStart = taCursorVisualRow - taVisibleH + 1;
@@ -869,15 +867,15 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
             const isSelected = realIdx === clampedSelectIndex;
             const numLabel = String(realIdx + 1).padStart(options.length >= 10 ? 2 : 1);
             return (
-              <Box key={opt.value}>
-                <Text color={isSelected ? tuiColors.amber : tuiColors.ghost}>
+              <Box key={opt.value} height={1} flexShrink={0} backgroundColor={isSelected ? tuiColors.amber : undefined}>
+                <Text color={isSelected ? tuiColors.solidText : tuiColors.ghost}>
                   {isSelected ? '  \u25B8 ' : `  ${numLabel} `}
                 </Text>
-                <Text color={isSelected ? tuiColors.white : tuiColors.silver} bold={isSelected}>
+                <Text color={isSelected ? tuiColors.solidText : tuiColors.silver} bold={isSelected} wrap="truncate">
                   {opt.label}
                 </Text>
                 {opt.hint && (
-                  <Text color={tuiColors.dim} wrap="truncate">{' '}{LIGHT_RULE} {opt.hint.replace(/\n/g, ' ')}</Text>
+                  <Text color={isSelected ? tuiColors.solidText : tuiColors.dim} wrap="truncate">{' '}{LIGHT_RULE} {opt.hint.replace(/\n/g, ' ')}</Text>
                 )}
               </Box>
             );
@@ -895,18 +893,18 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
             const isSelected = realIdx === clampedSelectIndex;
             const isChecked = multiSelected.has(opt.value);
             return (
-              <Box key={opt.value}>
-                <Text color={isSelected ? tuiColors.amber : tuiColors.ghost}>
+              <Box key={opt.value} height={1} flexShrink={0} backgroundColor={isSelected ? tuiColors.amber : undefined}>
+                <Text color={isSelected ? tuiColors.solidText : tuiColors.ghost}>
                   {isSelected ? '  \u25B8 ' : '    '}
                 </Text>
-                <Text color={isChecked ? tuiColors.green : tuiColors.dim}>
+                <Text color={isSelected ? tuiColors.solidText : isChecked ? tuiColors.green : tuiColors.dim}>
                   {isChecked ? '[\u2713]' : '[ ]'}
                 </Text>
-                <Text color={isSelected ? tuiColors.white : tuiColors.silver} bold={isSelected}>
+                <Text color={isSelected ? tuiColors.solidText : tuiColors.silver} bold={isSelected} wrap="truncate">
                   {' '}{opt.label}
                 </Text>
                 {opt.hint && (
-                  <Text color={tuiColors.dim} wrap="truncate">{' '}{LIGHT_RULE} {opt.hint.replace(/\n/g, ' ')}</Text>
+                  <Text color={isSelected ? tuiColors.solidText : tuiColors.dim} wrap="truncate">{' '}{LIGHT_RULE} {opt.hint.replace(/\n/g, ' ')}</Text>
                 )}
               </Box>
             );
@@ -921,7 +919,7 @@ export function FormWizard({ title, steps, onComplete, onCancel, width, height, 
 
       {/* Hint bar */}
       <Box marginTop={0}>
-        <Text color={tuiColors.ghost}>
+        <Text color={tuiColors.silver}>
           {'  '}
           {step.type === 'select'
             ? '\u2191\u2193 select  Enter/Tab confirm'

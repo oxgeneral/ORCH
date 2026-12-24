@@ -1,96 +1,12 @@
-/**
- * TUI Header — "Mission Control" premium header.
- *
- * 3-line layout that dominates the top of the screen:
- *
- *   Line 1 (Brand):   ◈ ORCH · project-name · main      [ T TASKS ]  A agents  L logs       ● WATCHING  14m
- *   Line 2 (Stats):   [ ⠹ 2 RUNNING ] [ ◈ 1 REVIEW ] [ ○ 3 TODO ] [ ✓ 1 DONE ]   ▁▃▅▇▅▃  ↑4k ↓10k · Σ14k
- *   Line 3 (Bar):     ━━━━━━━━━━━━━━━━━━░░▓▓▓▓░░━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
- *
- * Key visual features:
- *   - Background-colored chips for status badges (dark tinted backgrounds)
- *   - Inverted active tab (amber bg, dark text)
- *   - Animated scanner bar when agents are running (bright segment sweeps L→R)
- *   - Pulsing logo diamond
- *   - Inline braille spinner next to running count
- *   - Unicode sparkline for token throughput
- */
-
 import React from 'react';
 import { Box, Text } from 'ink';
-import { tuiColors, HEAVY_RULE, DOT, LOZENGE, DIAMOND, heavyRule } from '../colors.js';
+import { tuiColors, lightRule, DIAMOND } from '../colors.js';
 import { formatTokens } from '../../cli/output.js';
-import { TABS } from './TabBar.js';
-import type { ViewId } from './TabBar.js';
+import { TABS, type ViewId } from './TabBar.js';
 import { useAnimTick } from './useAnimTick.js';
-import { Spinner as MiniSpinner } from './Spinner.js';
 import { useTuiPalette } from '../paletteContext.js';
 
-/* ══════════════════════════════════════════════════════════
-   CONSTANTS & GLYPHS
-   ══════════════════════════════════════════════════════════ */
-const FILLED_CIRCLE = '\u25CF';      // ●
-const EMPTY_CIRCLE = '\u25CB';       // ○
-const CHECK = '\u2713';              // ✓
-const CROSS = '\u2715';              // ✕
-const ARROW_UP = '\u2191';           // ↑
-const ARROW_DOWN = '\u2193';         // ↓
-const SIGMA = '\u03A3';              // Σ
-const TRIANGLE_RIGHT = '\u25B6';     // ▶
-const RETRY_ICON = '\u21BB';         // ↻
-const BRAIN = '\u{1F9E0}';              // 🧠
 const SPARK_CHARS = [' ', '\u2581', '\u2582', '\u2583', '\u2584', '\u2585', '\u2586', '\u2587', '\u2588'];
-
-/* ══════════════════════════════════════════════════════════
-   ANIMATED PRIMITIVES
-   ══════════════════════════════════════════════════════════ */
-
-/** Pulsing logo diamond — pulses only when agents are running to avoid idle redraws */
-function PulsingDiamond({ active }: { active?: boolean }) {
-  const tick = useAnimTick(active);
-  const bright = !active || Math.floor(tick / 10) % 2 === 0;
-  return <Text color={bright ? tuiColors.amber : tuiColors.amberDim} bold>{DIAMOND}</Text>;
-}
-
-/**
- * Scanner progress bar — bright segment sweeps across when active.
- *
- * Driven by global animation tick — no independent timer.
- */
-function ScannerBar({ width, active }: { width: number; active: boolean }) {
-  const segLen = Math.max(4, Math.floor(width * 0.08));
-  const step = 2; // move 2 chars per tick for smooth-looking speed at lower FPS
-  const tick = useAnimTick(active);
-  const totalFrames = Math.ceil((width + segLen) / step);
-  const pos = active ? tick % (totalFrames * 2) : 0;
-
-  if (!active) {
-    return (
-      <Box paddingX={1}>
-        <Text color={tuiColors.ghost}>{heavyRule(width)}</Text>
-      </Box>
-    );
-  }
-
-  // Bounce position: 0→totalFrames→0, scaled by step
-  const rawPos = pos < totalFrames ? pos * step : (totalFrames * 2 - pos) * step;
-  const brightStart = Math.max(0, rawPos - segLen);
-  const brightEnd = Math.min(width, rawPos);
-
-  // Build a single string with ANSI color codes embedded via Ink's <Text>
-  // Use only 3 segments to minimize Text elements: before | bright | after
-  const beforeLen = brightStart;
-  const brightLen = Math.max(0, brightEnd - brightStart);
-  const afterLen = Math.max(0, width - brightEnd);
-
-  return (
-    <Box paddingX={1}>
-      <Text color={tuiColors.ghost}>{heavyRule(beforeLen)}</Text>
-      <Text color={tuiColors.amber}>{heavyRule(brightLen)}</Text>
-      <Text color={tuiColors.ghost}>{heavyRule(afterLen)}</Text>
-    </Box>
-  );
-}
 
 /** Sparkline — mini bar chart using 1/8-height block chars */
 function Sparkline({ data, width, color }: { data: number[]; width: number; color: string }) {
@@ -177,6 +93,7 @@ export interface HeaderProps {
   tokens: HeaderTokens;
   uptime?: string;
   width: number;
+  roomy?: boolean;
   sparklineData?: number[];
   version?: string;
   latestVersion?: string;
@@ -191,196 +108,96 @@ export interface HeaderProps {
   onFlashComplete?: () => void;
 }
 
-/* Tab config imported from TabBar.tsx — single source of truth */
-
-/* ══════════════════════════════════════════════════════════
-   LINE 1: BRAND + TABS + MODE
-   ══════════════════════════════════════════════════════════ */
-
-function BrandBar({
-  projectName, activeView, mode, stats, uptime, width, version, latestVersion, updateInstalled, taskBadge, flashTab, flashColor, onFlashComplete,
-}: Pick<HeaderProps, 'projectName' | 'activeView' | 'mode' | 'stats' | 'uptime' | 'width' | 'version' | 'latestVersion' | 'updateInstalled' | 'taskBadge' | 'flashTab' | 'flashColor' | 'onFlashComplete'>) {
+function Totals({ tokens, available }: { tokens: HeaderTokens; available: number }) {
+  if (!tokens.total) return null;
+  const sum = 'Σ' + formatTokens(tokens.total);
+  const detail = '↑' + formatTokens(tokens.input) + '  ↓' + formatTokens(tokens.output)
+    + (tokens.reasoning ? '  R' + formatTokens(tokens.reasoning) : '') + '  ·  ';
+  if (available < sum.length) return null;
   return (
-    <Box paddingX={1} justifyContent="space-between" width={width}>
-      {/* ── Left: Logo + Project ── */}
-      <Box gap={0}>
-        <PulsingDiamond active={stats.running > 0} />
-        <Text color={tuiColors.amber} bold> ORCH</Text>
-        {version && <Text color={tuiColors.ghost}> {version}</Text>}
-        {latestVersion && latestVersion !== version && (
-          updateInstalled
-            ? <Text backgroundColor={tuiColors.successBg} color={tuiColors.green} bold>  v{latestVersion} INSTALLED — RESTART TO APPLY </Text>
-            : <Text backgroundColor={tuiColors.successBg} color={tuiColors.green} bold>  UPDATE {latestVersion} </Text>
-        )}
-        <Text color={tuiColors.ghost}> {DOT} </Text>
-        <Text color={tuiColors.silver}>{projectName}</Text>
-      </Box>
-
-      {/* ── Center: Tabs ── */}
-      <Box gap={0}>
-        {TABS.map((tab, i) => {
-          const isActive = activeView === tab.id;
-          const badge = tab.id === 'tasks' && taskBadge != null && taskBadge > 0 ? ` (${taskBadge})` : '';
-          const isFlashing = !isActive && flashTab === tab.id && flashColor && onFlashComplete;
-          return (
-            <React.Fragment key={tab.id}>
-              {i > 0 && <Text>{'  '}</Text>}
-              {isActive ? (
-                <Text backgroundColor={tuiColors.amber} color={tuiColors.solidText} bold>
-                  {' '}{tab.key} {tab.label}{badge}{' '}
-                </Text>
-              ) : isFlashing ? (
-                <FlashingTabLabel tab={tab} flashColor={flashColor} onComplete={onFlashComplete} badge={badge} />
-              ) : (
-                <Box gap={0}>
-                  <Text color={tuiColors.ghost}>{tab.key}</Text>
-                  <Text color={tuiColors.dim}> {tab.label.toLowerCase()}{badge}</Text>
-                </Box>
-              )}
-            </React.Fragment>
-          );
-        })}
-      </Box>
-
-      {/* ── Right: Mode + Uptime ── */}
-      <Box gap={0}>
-        {mode === 'watching' ? (
-          <Text backgroundColor={tuiColors.successBg} color={tuiColors.green} bold>
-            {' '}{FILLED_CIRCLE} WATCHING{' '}
-          </Text>
-        ) : mode === 'observing' ? (
-          <Text backgroundColor={tuiColors.accentBg} color={tuiColors.amber} bold>
-            {' '}{FILLED_CIRCLE} OBSERVING{' '}
-          </Text>
-        ) : (
-          <Text backgroundColor={tuiColors.neutralBg} color={tuiColors.dim}>
-            {' '}{EMPTY_CIRCLE} IDLE{' '}
-          </Text>
-        )}
-        {stats.running > 0 && (
-          <>
-            <Text> </Text>
-            <Text backgroundColor={tuiColors.successBg} color={tuiColors.green}>
-              {' '}<MiniSpinner color={tuiColors.green} /> {stats.running} active{' '}
-            </Text>
-          </>
-        )}
-        {uptime && (
-          <Text color={tuiColors.ghost}> {uptime}</Text>
-        )}
-      </Box>
-    </Box>
+    <Text color={tuiColors.silver}>
+      {available >= detail.length + sum.length + 7 ? detail : ''}
+      <Text color={tuiColors.white} bold>{sum}</Text>
+      {available >= sum.length + 7 ? ' tokens' : ''}
+    </Text>
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   LINE 2: STATUS CHIPS + SPARKLINE + TOKENS
-   ══════════════════════════════════════════════════════════ */
-
-interface ChipDef {
-  icon: string;
-  label: string;
-  count: number;
-  fg: string;
-  bg: string;
-  bold?: boolean;
-  spinner?: boolean;
-}
-
-function StatsBar({
-  stats, tokens, width, sparklineData,
-}: Pick<HeaderProps, 'stats' | 'tokens' | 'width' | 'sparklineData'>) {
-
-  const allChips: Array<ChipDef & { show: boolean }> = [
-    { icon: TRIANGLE_RIGHT, label: 'RUN', count: stats.running, fg: tuiColors.green, bg: tuiColors.successBg, bold: true, spinner: true, show: stats.running > 0 },
-    { icon: RETRY_ICON, label: 'RETRY', count: stats.retrying, fg: tuiColors.yellow, bg: tuiColors.warnBg, show: stats.retrying > 0 },
-    { icon: LOZENGE, label: 'REVIEW', count: stats.review, fg: tuiColors.blue, bg: tuiColors.toolBg, show: stats.review > 0 },
-    { icon: EMPTY_CIRCLE, label: 'TODO', count: stats.todo, fg: tuiColors.dim, bg: tuiColors.neutralBg, show: stats.todo > 0 },
-    { icon: CHECK, label: 'DONE', count: stats.done, fg: tuiColors.green, bg: tuiColors.successBg, show: stats.done > 0 },
-    { icon: CROSS, label: 'FAIL', count: stats.failed, fg: tuiColors.red, bg: tuiColors.errorBg, bold: true, show: stats.failed > 0 },
-    { icon: DIAMOND, label: 'TEAMS', count: stats.teams, fg: tuiColors.amber, bg: tuiColors.accentBg, show: stats.teams > 0 },
-  ];
-  const chips = allChips.filter((c) => c.show);
-
-  /* Token formatting */
-  const hasTokens = tokens.total > 0;
-
-  /* Sparkline */
-  const sparkWidth = sparklineData && sparklineData.length > 0 ? Math.min(16, sparklineData.length) : 0;
-
+function Counts({ stats, available, showTeams }: { stats: HeaderStats; available: number; showTeams: boolean }) {
+  const c = tuiColors;
+  const entries = [
+    { n: showTeams ? stats.teams : 0, label: 'teams', icon: '◆', color: c.amber },
+    { n: stats.running, label: 'active', icon: '▶', color: c.green },
+    { n: stats.retrying, label: 'retry', icon: '↻', color: c.yellow },
+    { n: stats.review, label: 'review', icon: '◈', color: c.pink },
+    { n: stats.todo, label: 'todo', icon: '○', color: c.yellow },
+    { n: stats.failed, label: 'failed', icon: '✕', color: c.red },
+    { n: stats.done, label: 'done', icon: '✓', color: c.green },
+    { n: stats.cancelled, label: 'off', icon: '─', color: c.silver },
+  ].filter(x => x.n || x.label === 'active');
+  const compact = entries.reduce((n, x) => n + String(x.n).length + x.label.length + 3, -2) > available;
   return (
-    <Box paddingX={1} justifyContent="space-between" width={width}>
-      {/* ── Left: Status chips ── */}
-      <Box gap={1}>
-        {chips.map((chip) => (
-          <Text key={chip.label} backgroundColor={chip.bg} color={chip.fg} bold={chip.bold}>
-            {chip.spinner ? (
-              <>{' '}<MiniSpinner color={chip.fg} /> {chip.count} {chip.label}{' '}</>
-            ) : (
-              <>{' '}{chip.icon} {chip.count} {chip.label}{' '}</>
-            )}
-          </Text>
-        ))}
-        {chips.length === 0 && (
-          <Text backgroundColor={tuiColors.neutralBg} color={tuiColors.dim}>{' '}NO TASKS{' '}</Text>
-        )}
-      </Box>
-
-      {/* ── Right: Sparkline + Token counters ── */}
-      <Box gap={0}>
-        {sparkWidth > 0 && sparklineData && (
-          <>
-            <Sparkline data={sparklineData} width={sparkWidth} color={tuiColors.amberDim} />
-            <Text>{'  '}</Text>
-          </>
-        )}
-        {hasTokens && (
-          <Text backgroundColor={tuiColors.accentBg} color={tuiColors.cyan}>
-            {' '}{ARROW_UP}{formatTokens(tokens.input)} {ARROW_DOWN}{formatTokens(tokens.output)}{tokens.reasoning > 0 ? ` ${BRAIN}${formatTokens(tokens.reasoning)}` : ''} {DOT} {SIGMA}{formatTokens(tokens.total)}{' '}
-          </Text>
-        )}
-      </Box>
-    </Box>
+    <Text wrap="truncate">{entries.map(({ n, label, icon, color }, i) => (
+      <Text color={color} key={label}>
+        {i ? compact ? ' ' : '  ' : ''}<Text bold>{n}</Text>{compact ? icon : ' ' + label}
+      </Text>
+    ))}</Text>
   );
 }
 
-/* ══════════════════════════════════════════════════════════
-   HEADER — Combined 3-line Export
-   ══════════════════════════════════════════════════════════ */
-
-export const Header = React.memo(function Header(props: HeaderProps) {
+export const Header = React.memo(function Header({
+  projectName, activeView, mode, stats, tokens, uptime, width, sparklineData, version, roomy,
+  latestVersion, updateInstalled, taskBadge, flashTab, flashColor, onFlashComplete,
+}: HeaderProps) {
   useTuiPalette();
-  const barWidth = Math.max(10, props.width - 2);
-  const isActive = props.stats.running > 0;
-
+  const c = tuiColors;
+  const update = latestVersion && latestVersion !== version
+    ? updateInstalled ? 'v' + latestVersion + ' INSTALLED — RESTART TO APPLY' : 'UPDATE ' + latestVersion
+    : '';
+  const session = (mode === 'idle' ? '○ ' : '◉ ') + mode.toUpperCase();
+  const short = width < 78;
+  const badge = taskBadge && !short ? ' (' + taskBadge + ')' : '';
+  const remaining = width - session.length - (uptime?.length ?? 0) - (version?.length ?? 0) - update.length - 19;
+  const statsWidth = width - 43 - badge.length;
   return (
-    <Box flexDirection="column">
-      {/* Top breathing room */}
-      <Box height={1} />
-      <BrandBar
-        projectName={props.projectName}
-        activeView={props.activeView}
-        mode={props.mode}
-        stats={props.stats}
-        uptime={props.uptime}
-        width={props.width}
-        version={props.version}
-        latestVersion={props.latestVersion}
-        updateInstalled={props.updateInstalled}
-        taskBadge={props.taskBadge}
-        flashTab={props.flashTab}
-        flashColor={props.flashColor}
-        onFlashComplete={props.onFlashComplete}
-      />
-      {/* Space between brand and stats */}
-      <Box height={1} />
-      <StatsBar
-        stats={props.stats}
-        tokens={props.tokens}
-        width={props.width}
-        sparklineData={props.sparklineData}
-      />
-      <ScannerBar width={barWidth} active={isActive} />
+    <Box flexDirection="column" width={width} flexShrink={0}>
+      <Box height={1} justifyContent="space-between" gap={1} overflow="hidden">
+        <Box flexShrink={1} minWidth={0}>
+          <Box flexShrink={0}><Text bold backgroundColor={c.amber} color={c.solidText}> {DIAMOND} ORCH </Text></Box>
+          {!!version && !short && <Text color={c.silver}> {version} /</Text>}
+          <Text bold wrap="truncate" color={c.white}> {projectName}</Text>
+        </Box>
+        <Box gap={2} flexShrink={0}>
+          {update && <Text bold color={c.green}>{update}</Text>}
+          {sparklineData?.length && width > 115 ? <Sparkline data={sparklineData} width={12} color={c.amberDim} /> : null}
+          <Totals tokens={tokens} available={remaining - Math.min(20, projectName.length)} />
+          {uptime && !short && <Text color={c.silver}>{uptime}</Text>}
+          <Text bold color={mode === 'observing' ? c.amber : c.green}>{session}</Text>
+        </Box>
+      </Box>
+      {roomy && <Box height={1} />}
+      <Box height={1} justifyContent="space-between" overflow="hidden">
+        <Box flexShrink={0} backgroundColor={c.neutralBg}>
+          {TABS.map(tab => {
+            const active = activeView === tab.id;
+            const count = tab.id === 'tasks' ? badge : '';
+            if (!active && flashTab === tab.id && flashColor && onFlashComplete) {
+              return <FlashingTabLabel key={tab.id} tab={tab} flashColor={flashColor} onComplete={onFlashComplete} badge={count} />;
+            }
+            return (
+              <Box key={tab.id} backgroundColor={active ? c.amber : c.neutralBg} paddingX={1}>
+                <Text color={active ? c.solidText : c.silver} bold={active}>
+                  <Text bold color={active ? c.solidText : c.white}>{tab.key}</Text>
+                  {' '}{active ? tab.label : tab.label.toLowerCase()}{count}
+                </Text>
+              </Box>
+            );
+          })}
+        </Box>
+        {!short && <Counts stats={stats} showTeams={activeView === 'agents'} available={statsWidth} />}
+      </Box>
+      {short && <Counts stats={stats} showTeams={activeView === 'agents'} available={width} />}
+      <Text color={c.rule}>{lightRule(width)}</Text>
     </Box>
   );
 });

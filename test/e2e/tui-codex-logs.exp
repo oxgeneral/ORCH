@@ -13,7 +13,8 @@ if {$cli_path eq "" || $project_path eq "" || $global_config_path eq ""} {
 }
 
 cd $project_path
-spawn -noecho env ORCHESTRY_GLOBAL_CONFIG_PATH=$global_config_path /bin/sh -c "stty rows 50 columns 180; export TERM=xterm-256color; exec node \"$cli_path\" tui"
+# Ink suppresses intermediate frames in CI. Only this interactive child needs a real terminal.
+spawn -noecho env -u CI -u CONTINUOUS_INTEGRATION -u NO_COLOR FORCE_COLOR=2 ORCHESTRY_GLOBAL_CONFIG_PATH=$global_config_path /bin/sh -c "stty rows 50 columns 180; export TERM=xterm-256color; exec node \"$cli_path\" tui --local"
 
 proc fail {message} {
   puts "FAIL $message"
@@ -27,7 +28,18 @@ expect {
   eof { fail "boot: TUI exited early" }
 }
 
-expect -re {F:}
+expect {
+  -re {ACTIVITY[^\r\n]*?F:} {
+    if {[string first "\033\[49m" $expect_out(0,string)] != -1} {
+      fail "palette: heading resets to the native terminal background"
+    }
+    if {[string first "\033\[48;5;234m" $expect_out(buffer)] == -1} {
+      fail "palette: missing Studio 256-color canvas"
+    }
+    puts "PASS palette: Studio canvas continues through activity heading"
+  }
+  timeout { fail "initial: activity heading not rendered" }
+}
 expect {
   -re {ALL} { puts "PASS initial: ALL preset loaded" }
   timeout { fail "initial: ALL preset not loaded" }

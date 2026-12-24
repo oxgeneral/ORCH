@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import chalk from 'chalk';
 import {
   applyTuiPalette,
   getAgentColors,
@@ -29,11 +30,36 @@ function contrastRatio(first: string, second: string): number {
   return (lighter + 0.05) / (darker + 0.05);
 }
 
+const originalColorLevel = chalk.level;
 afterEach(() => {
+  chalk.level = originalColorLevel;
   applyTuiPalette('amber');
 });
 
 describe('TUI color palettes', () => {
+  it('distinguishes Studio surfaces on a 256-color terminal and resets them when switching', () => {
+    chalk.level = 2;
+    applyTuiPalette('studio');
+    const backgrounds = [
+      tuiColors.canvas, tuiColors.neutralBg, tuiColors.errorBg, tuiColors.successBg, tuiColors.warnBg,
+    ];
+    expect(new Set(backgrounds).size).toBe(backgrounds.length);
+    for (const bg of backgrounds) expect(bg).toMatch(/^ansi256\(\d+\)$/);
+    expect(remapTuiColor(tuiColors.green, 'studio', 'ocean')).toBe(TUI_PALETTES.ocean.green);
+    expect(remapTuiColor(TUI_PALETTES.ocean.green, 'ocean', 'studio')).toBe(tuiColors.green);
+    applyTuiPalette('violet');
+    expect(tuiColors.canvas).toBeUndefined();
+    expect(tuiColors.neutralBg).toBe(TUI_PALETTES.violet.neutralBg);
+  });
+
+  it('keeps the original Studio colors in True Color', () => {
+    chalk.level = 3;
+    applyTuiPalette('studio');
+    expect(tuiColors).toEqual(TUI_PALETTES.studio);
+    expect(tuiColors.canvas).toBe('#211b34');
+    expect(tuiColors.amber).toBe('#c6a5ff');
+  });
+
   it('applies a palette in place so existing imports see live colors', () => {
     const colorsRef = tuiColors;
 

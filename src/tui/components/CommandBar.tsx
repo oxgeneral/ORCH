@@ -8,9 +8,8 @@
 import React from 'react';
 import { Box, Text } from 'ink';
 import { tuiColors } from '../colors.js';
+import { useTuiPalette } from '../paletteContext.js';
 import type { ViewId } from './TabBar.js';
-
-const CURSOR_CHAR = '\u2588'; // █
 
 export interface CommandBarProps {
   mode: 'navigate' | 'command';
@@ -30,9 +29,12 @@ export interface CommandBarProps {
   autoActive?: boolean;
   canPause?: boolean;
   isPaused?: boolean;
-  canToggleShowAll?: boolean;
-  showAllActive?: boolean;
   hasDetail: boolean;
+  editorInPanel?: boolean;
+  maximized?: boolean;
+  position?: number;
+  grouped?: boolean;
+  inPanel?: boolean;
   itemCount: number;
   itemLabel: string;
   width: number;
@@ -41,147 +43,68 @@ export interface CommandBarProps {
 }
 
 export const CommandBar = React.memo(function CommandBar({
-  mode, value, completion, activeView, canRun, canNew, canApprove, canReject, canCancel, canDelete, canUndo, canEdit, canForceStop, canToggleAuto, autoActive, canPause, isPaused, canToggleShowAll, showAllActive, hasDetail,
-  itemCount, itemLabel, width, hasSuggestions, onboardingCompleted,
+  mode, value, completion, activeView, canRun, canNew, canApprove, canReject, canCancel, canDelete, canUndo, canEdit, canForceStop, canToggleAuto, autoActive, canPause, isPaused, hasDetail,
+  itemCount, itemLabel, width, hasSuggestions, onboardingCompleted, position, grouped, inPanel, editorInPanel, maximized,
 }: CommandBarProps) {
-  if (mode === 'command') {
-    const hintText = hasSuggestions
-      ? '  \u2191\u2193 select  Tab fill  Esc \u2715'
-      : '  Enter exec  \u2191\u2193 history  Tab complete  Esc \u2715';
-    const maxLen = Math.max(4, width - 6 - hintText.length - (completion?.length ?? 0) - 1);
-    const display = value.length > maxLen ? '\u2026' + value.slice(-(maxLen - 1)) : value;
-
-    return (
-      <Box paddingX={2} justifyContent="space-between" width={width}>
-        <Box>
-          <Text color={tuiColors.amber}>/ </Text>
-          <Text color={tuiColors.white}>{display}</Text>
-          {completion && <Text color={tuiColors.ghost}>{completion}</Text>}
-          <Text color={tuiColors.amber}>{CURSOR_CHAR}</Text>
-          <Text color={tuiColors.dim}>{hintText}</Text>
-        </Box>
-      </Box>
-    );
+  useTuiPalette();
+  const c = tuiColors;
+  const count = itemCount > 0 ? (position != null && position >= 0 && position < itemCount ? (position + 1) + '/' : '') + itemCount + ' ' + itemLabel : '';
+  const hints: Array<[string, string, string]> = [];
+  let available = width - 4 - count.length;
+  function hint(key: string, label: string, color = c.white) {
+    const cost = key.length + label.length + 3;
+    if (available < cost) return;
+    hints.push([key, label, color]);
+    available -= cost;
   }
-
-  // Navigate mode — hotkey hints
+  if (mode === 'command') {
+    hint('Esc', 'back');
+    hint('↑↓', hasSuggestions ? 'select' : 'history');
+    hint('Tab', hasSuggestions ? 'fill' : 'complete');
+    hint('Enter', 'exec');
+  } else if (inPanel) {
+    hint('Esc', 'back');
+  } else {
+    available -= 16; // always keep quit and help in reach
+    if (hasDetail || maximized) {
+      hint('Esc', 'close', c.amber);
+      if (activeView !== 'logs') {
+        hint('M', maximized ? 'restore' : 'max');
+        hint('+/-', 'resize');
+      }
+    } else {
+      hint('↑↓', 'move');
+      hint('Enter', 'detail', c.amber);
+      hint('/', 'cmd');
+    }
+    if (!hasDetail && activeView === 'tasks') hint('G', grouped ? 'by status' : 'by goal');
+    if (canApprove) hint('A', 'approve', c.green);
+    if (canReject) hint('X', 'reject', c.red);
+    if (canUndo) hint('Z', 'undo', c.yellow);
+    if (canCancel) hint('C', 'cancel', c.yellow);
+    if (canRun) hint('R', 'run', c.green);
+    if (canNew) hint('N', 'new');
+    if (canPause) hint('P', isPaused ? 'resume' : 'pause');
+    if (canForceStop) hint('S', 'stop', c.red);
+    if (canToggleAuto) hint('U', autoActive ? 'auto off' : 'auto on');
+    if (!hasDetail) hint('Tab', 'tabs');
+    if (canEdit) hint('E', 'edit');
+    if (canDelete && !canApprove) hint('D', 'delete');
+    available += 16;
+    hint('Q', 'quit');
+    hint('?', 'help', onboardingCompleted === false ? c.amber : c.white);
+  }
   return (
-    <Box paddingX={2} justifyContent="space-between" width={width}>
-      <Text color={tuiColors.dim}>
-        <Text bold color={tuiColors.gray}>{'\u2191\u2193'}</Text>
-        {'  '}
-        <Text bold color={tuiColors.gray}>Tab</Text>
-        {'/'}
-        <Text bold color={tuiColors.gray}>{'\u2190\u2192'}</Text>
-        {'  '}
-        <Text bold color={tuiColors.gray}>/</Text>
-        {' cmd'}
-        {canNew && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.gray}>N</Text>
-            {' new'}
-          </>
-        )}
-        {canRun && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.gray}>R</Text>
-            {' run'}
-          </>
-        )}
-        {canCancel && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.amber}>C</Text>
-            {' cancel'}
-          </>
-        )}
-        {canApprove && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.green}>A</Text>
-            {' approve'}
-          </>
-        )}
-        {canReject && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.red}>X</Text>
-            {' reject'}
-          </>
-        )}
-        {canEdit && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.cyan}>E</Text>
-            {' edit'}
-          </>
-        )}
-        {canForceStop && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.red}>S</Text>
-            {' stop'}
-          </>
-        )}
-        {canPause && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.amber}>P</Text>
-            {isPaused ? ' resume' : ' pause'}
-          </>
-        )}
-        {canToggleAuto && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.cyan}>U</Text>
-            {autoActive ? ' auto off' : ' auto on'}
-          </>
-        )}
-        {canToggleShowAll && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.gray}>S</Text>
-            {showAllActive ? ' collapse' : ' show all'}
-          </>
-        )}
-        {canDelete && !canApprove && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.gray}>D</Text>
-            {' delete'}
-          </>
-        )}
-        {canUndo && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.yellow}>Z</Text>
-            {' undo'}
-          </>
-        )}
-        {hasDetail && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.gray}>Esc</Text>
-            {' close'}
-          </>
-        )}
-        {!hasDetail && (activeView === 'tasks' || activeView === 'agents' || activeView === 'goals') && (
-          <>
-            {'  '}
-            <Text bold color={tuiColors.gray}>Enter</Text>
-            {' detail'}
-          </>
-        )}
-        {'  '}
-        <Text bold color={tuiColors.gray}>Q</Text>
-        {' quit'}
-        {'  '}
-        <Text bold color={onboardingCompleted === false ? tuiColors.amber : tuiColors.gray}>?</Text>
-        <Text color={onboardingCompleted === false ? tuiColors.amber : undefined}>{' help'}</Text>
+    <Box height={1} flexShrink={0} paddingX={2} backgroundColor={c.neutralBg} justifyContent="space-between" width={width}>
+      {mode === 'command' && !editorInPanel && (
+        <Text wrap="truncate-start" color={c.white}>{value}<Text color={c.amber}>█</Text><Text color={c.silver}>{completion}</Text></Text>
+      )}
+      <Text color={c.silver} wrap="truncate">
+        {hints.map(([key, label, color], i) => <Text key={key}>
+          {i > 0 ? '  ' : ''}<Text color={color} bold>{key}</Text> {label}
+        </Text>)}
       </Text>
-      {itemCount > 0 && <Text color={tuiColors.dim}>{itemCount} {itemLabel}</Text>}
+      <Text color={c.silver} wrap="truncate">{count}</Text>
     </Box>
   );
 });

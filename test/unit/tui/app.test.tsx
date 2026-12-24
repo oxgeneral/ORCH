@@ -6,7 +6,7 @@
 
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import React from 'react';
-import { render } from 'ink-testing-library';
+import { cleanup, render } from 'ink-testing-library';
 import { _resetAnimTick } from '../../../src/tui/components/useAnimTick.js';
 import { App } from '../../../src/tui/App.js';
 import { Header } from '../../../src/tui/components/Header.js';
@@ -33,7 +33,7 @@ async function waitUntil(predicate: () => boolean, attempts = 40): Promise<void>
 const CTRL_ENTER = '\x1b[13;5u';
 
 // Clean up global animation timer between tests to prevent leaks
-afterEach(() => { _resetAnimTick(); });
+afterEach(() => { cleanup(); _resetAnimTick(); });
 
 function makeTask(overrides: Partial<Task> & { id: string; title: string }): Task {
   return {
@@ -301,10 +301,10 @@ describe('App', () => {
       }),
     );
     const output = lastFrame()!;
-    expect(output).toContain('1'); // 1 todo
-    expect(output).toContain('TODO');
-    expect(output).toContain('2'); // 2 done
-    expect(output).toContain('DONE');
+    expect(output).toContain('1 todo');
+    expect(output).toContain('2 done');
+    expect(output).toContain('QUEUED');
+    expect(output).toContain('COMPLETED');
   });
 
   it('shows empty state with getting started guide', () => {
@@ -362,7 +362,7 @@ describe('App', () => {
         state,
       }),
     );
-    expect(lastFrame()!).toContain('2 RUN');
+    expect(lastFrame()!).toContain('2 active');
   });
 
   it('shows "Enter details" hint when tasks exist', () => {
@@ -1869,7 +1869,7 @@ describe('Command bar — /task add', () => {
     await delay(300); // wait for debounced refresh
     const output = lastFrame()!;
     // After refresh, the running count should update in header chip
-    expect(output).toContain('RUN');
+    expect(output).toContain('IN PROGRESS');
   });
 
   it('shows watch/pause in /help', async () => {
@@ -2022,9 +2022,10 @@ describe('onLoadHistory — progressive history loading', () => {
     stdin.write('l');
     await delay(50);
     const output = lastFrame()!;
-    expect(output).toContain("The 'gpt-5.6' model is not supported for this account.");
+    const detail = output.split('\n').map(line => line.split('│  ').at(1)?.trim()).join(' ');
+    expect(detail).toContain("The 'gpt-5.6' model is not supported for this account.");
     expect(output).not.toContain('invalid_request_error');
-    expect(output.match(/not supported for this account/g)).toHaveLength(1);
+    expect(output).toContain('LIVE · 1 event');
   });
 
   it('excludes dotted Codex lifecycle events from the text activity preset', async () => {

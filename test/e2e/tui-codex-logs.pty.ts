@@ -7,7 +7,7 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -131,7 +131,7 @@ async function createFixture(projectRoot: string, globalConfigPath: string): Pro
     writeFile(path.join(runsDir, `${failedRun.id}.jsonl`), jsonl(errorEvents)),
     writeFile(globalConfigPath, yaml.dump({
       ...DEFAULT_GLOBAL_CONFIG,
-      tui: { ...DEFAULT_GLOBAL_CONFIG.tui, activity_filter: 'all' },
+      tui: { ...DEFAULT_GLOBAL_CONFIG.tui, palette: 'violet', activity_filter: 'all' },
     })),
   ]);
 }
@@ -149,6 +149,7 @@ async function main(): Promise<void> {
 
   try {
     await createFixture(projectRoot, globalConfigPath);
+    const before = await readFile(globalConfigPath, 'utf8');
     const result = spawnSync(
       'expect',
       [expectScript, cliPath, projectRoot, globalConfigPath],
@@ -160,6 +161,15 @@ async function main(): Promise<void> {
     if (result.status !== 0) {
       throw new Error(`Real-PTY TUI test exited with status ${result.status ?? 'unknown'}`);
     }
+    if (await readFile(globalConfigPath, 'utf8') !== before) {
+      throw new Error('Local session changed global preferences');
+    }
+    const localPath = path.join(projectRoot, '.orchestry', 'tui.local.yml');
+    const saved = yaml.load(await readFile(localPath, 'utf8')) as typeof DEFAULT_GLOBAL_CONFIG;
+    if (saved.tui.palette !== 'studio' || saved.tui.activity_filter !== 'errors') {
+      throw new Error('Local session did not persist Studio and the selected filter');
+    }
+    console.log('PASS preferences: Studio and filter saved locally, global file unchanged');
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }

@@ -1,17 +1,12 @@
-/**
- * TUI color palette — "Command & Control" theme.
- *
- * Dark-first design with amber brand accent and strategic color pops.
- * The explicit light palette uses dark foregrounds and pale chip backgrounds
- * for terminals whose default background is light.
- * Hex equivalents of ANSI 256 palette for Ink compatibility.
- */
-
+/** Semantic colors shared by the Ink dashboard and its live palette switcher. */
+import chalk from 'chalk';
 import type { TaskStatus } from '../domain/task.js';
 import type { GoalStatus } from '../domain/goal.js';
 import type { TuiPaletteName } from '../domain/global-config.js';
 
 export interface TuiColorPalette {
+  /** Terminal canvas. Other palettes retain the native background. */
+  canvas?: string;
   amber: string;
   amberDim: string;
   green: string;
@@ -25,6 +20,7 @@ export interface TuiColorPalette {
   gray: string;
   dim: string;
   ghost: string;
+  rule: string;
   void: string;
   errorBg: string;
   warnBg: string;
@@ -42,6 +38,36 @@ export interface TuiColorPalette {
 }
 
 export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPalette>>> = {
+  studio: {
+    canvas: '#211b34',
+    amber: '#c6a5ff',
+    amberDim: '#b696ef',
+    green: '#56ebdf',
+    red: '#ff888d',
+    blue: '#93bcff',
+    yellow: '#ffd077',
+    cyan: '#7de2ef',
+    purple: '#d3baff',
+    white: '#faf4ff',
+    silver: '#b6abcf',
+    gray: '#aca1c7',
+    dim: '#a79abc',
+    ghost: '#877b9e',
+    rule: '#4f4864',
+    void: '#372f4c',
+    errorBg: '#3a263e',
+    warnBg: '#392f3b',
+    successBg: '#273246',
+    infoBg: '#2d2947',
+    toolBg: '#2b304b',
+    accentBg: '#332a4a',
+    neutralBg: '#302943',
+    alternatingRowBg: '#2b243e',
+    solidText: '#1d1531',
+    pink: '#ff95d0',
+    olive: '#a6d78e',
+    orange: '#ffa878',
+  },
   amber: {
     amber: '#ffaf00',
     amberDim: '#af8700',
@@ -56,6 +82,7 @@ export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPale
     gray: '#808080',
     dim: '#585858',
     ghost: '#3a3a3a',
+    rule: '#3a3a3a',
     void: '#262626',
     errorBg: '#3d1515',
     warnBg: '#3d2e0a',
@@ -84,6 +111,7 @@ export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPale
     gray: '#7890a8',
     dim: '#52677a',
     ghost: '#304252',
+    rule: '#304252',
     void: '#17212b',
     errorBg: '#3a171d',
     warnBg: '#352e12',
@@ -112,6 +140,7 @@ export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPale
     gray: '#7f967f',
     dim: '#536b57',
     ghost: '#34483a',
+    rule: '#34483a',
     void: '#1b271e',
     errorBg: '#3a191c',
     warnBg: '#303013',
@@ -140,6 +169,7 @@ export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPale
     gray: '#9380a8',
     dim: '#655477',
     ghost: '#433552',
+    rule: '#433552',
     void: '#251b2d',
     errorBg: '#401724',
     warnBg: '#382c12',
@@ -168,6 +198,7 @@ export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPale
     gray: '#5d6678',
     dim: '#475467',
     ghost: '#667085',
+    rule: '#667085',
     void: '#f2f4f7',
     errorBg: '#fef3f2',
     warnBg: '#fffaeb',
@@ -184,11 +215,35 @@ export const TUI_PALETTES: Readonly<Record<TuiPaletteName, Readonly<TuiColorPale
   },
 };
 
+// In 256-color terminals Chalk rounds every dark Studio surface to the
+// same mid-gray (59). Pick explicit xterm swatches for the affected tones.
+const studio256: TuiColorPalette = {
+  ...TUI_PALETTES.studio,
+  canvas: 'ansi256(234)',
+  solidText: 'ansi256(233)',
+  neutralBg: 'ansi256(236)',
+  alternatingRowBg: 'ansi256(235)',
+  accentBg: 'ansi256(53)',
+  successBg: 'ansi256(23)',
+  errorBg: 'ansi256(52)',
+  warnBg: 'ansi256(58)',
+  infoBg: 'ansi256(17)',
+  toolBg: 'ansi256(17)',
+  rule: 'ansi256(60)',
+  silver: 'ansi256(146)',
+  ghost: 'ansi256(103)',
+  green: 'ansi256(86)',
+};
+
+function terminalPalette(name: TuiPaletteName): Readonly<TuiColorPalette> {
+  return name === 'studio' && chalk.level === 2 ? studio256 : TUI_PALETTES[name];
+}
+
 /** Mutable live palette. Imports keep the same object reference across TUI rerenders. */
-export const tuiColors: TuiColorPalette = { ...TUI_PALETTES.amber };
+export const tuiColors: TuiColorPalette = { ...terminalPalette('studio') };
 
 export function applyTuiPalette(name: TuiPaletteName): void {
-  Object.assign(tuiColors, TUI_PALETTES[name]);
+  Object.assign(tuiColors, { canvas: undefined }, terminalPalette(name));
 }
 
 /** Preserve a semantic color token while switching between palette values. */
@@ -197,20 +252,20 @@ export function remapTuiColor(
   from: TuiPaletteName,
   to: TuiPaletteName,
 ): string {
-  const fromPalette = TUI_PALETTES[from];
+  const fromPalette = terminalPalette(from);
   const token = (Object.keys(fromPalette) as Array<keyof TuiColorPalette>)
     .find((key) => fromPalette[key] === color);
-  return token ? TUI_PALETTES[to][token] : color;
+  return token ? terminalPalette(to)[token] ?? color : color;
 }
 
 export function getAgentColors(): readonly string[] {
   return [
     tuiColors.green,
+    tuiColors.pink,
+    tuiColors.yellow,
     tuiColors.blue,
     tuiColors.purple,
-    tuiColors.yellow,
     tuiColors.cyan,
-    tuiColors.pink,
     tuiColors.olive,
     tuiColors.orange,
   ];
@@ -231,12 +286,12 @@ export const LOOP = '\u27F3';
 /** Filled diamond (◆) — brand marker, onboarding */
 export const DIAMOND = '\u25C6';
 
-const TASK_STATUS_COLOR_TOKEN: Record<TaskStatus, keyof TuiColorPalette> = {
+const TASK_STATUS_COLOR_TOKEN: Record<TaskStatus, Exclude<keyof TuiColorPalette, 'canvas'>> = {
   in_progress: 'green',
   retrying: 'yellow',
-  review: 'blue',
-  todo: 'dim',
-  done: 'green',
+  review: 'pink',
+  todo: 'yellow',
+  done: 'silver',
   failed: 'red',
   cancelled: 'dim',
 };
@@ -280,7 +335,7 @@ export function capText(s: string | undefined, max: number = MAX_PANEL_TEXT): st
   return s.length > max ? s.slice(0, max) + '\n\u2026[truncated]' : s;
 }
 
-const GOAL_STATUS_COLOR_TOKEN: Record<GoalStatus, keyof TuiColorPalette> = {
+const GOAL_STATUS_COLOR_TOKEN: Record<GoalStatus, Exclude<keyof TuiColorPalette, 'canvas'>> = {
   active: 'green',
   paused: 'dim',
   achieved: 'amber',

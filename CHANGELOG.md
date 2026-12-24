@@ -5,6 +5,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
 ## Unreleased
 
+## 1.0.36 (2026-12-24)
+
+### Studio dashboard
+
+- See tasks and live activity side by side. The overview keeps running tasks, items needing attention, and queued work visible together. Press `S` to expand the list or `G` to group tasks by goal.
+- Open details with `Enter`, resize with `+` and `-`, and toggle the full panel with `M`. Below 80 columns, the panels stack and details use the full width.
+- Studio is the default palette for new configurations. Existing palette choices are preserved. Run `/config palette studio` in the TUI to switch. Studio includes distinct backgrounds for 256-color terminals.
+
+### Project preferences
+
+- Run `orch tui --local` to keep the palette, activity filter, and notifications in `.orchestry/tui.local.yml`. The first session starts with Studio and inherits the global filter and notification settings. Local mode skips global CLI updates. Watch mode still starts automatically.
+
+### Fixes
+
+- Task actions target the visible selection, including in collapsed and grouped lists. Selecting the show-all or add row cannot dispatch a hidden task.
+- Filtered log details show the selected event and its associated run. Command replies remain visible when an activity filter is active.
+
 ## 1.0.35 (2026-11-18)
 
 ### Bug Fixes

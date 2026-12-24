@@ -569,7 +569,8 @@ const ACTIVITY_FILTER_OPTIONS = [
 ];
 
 const PALETTE_OPTIONS = [
-  { value: 'amber', label: 'Amber', hint: 'warm ORCH default' },
+  { value: 'studio', label: 'Studio', hint: 'violet canvas, lilac selection and mint activity' },
+  { value: 'amber', label: 'Amber', hint: 'warm gold' },
   { value: 'ocean', label: 'Ocean', hint: 'cool blue control room' },
   { value: 'forest', label: 'Forest', hint: 'calm green operations' },
   { value: 'violet', label: 'Violet', hint: 'high-contrast purple' },
